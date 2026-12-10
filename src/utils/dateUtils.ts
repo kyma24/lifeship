@@ -3,7 +3,7 @@ import { AllTimesOfDay, DateComponents, DateString, DoInfo, ISOString, Recurrenc
 import { toZonedTime } from "date-fns-tz";
 import { rruleWeekdays } from "./constants";
 
-// default info
+// #region default info
 export const getBaseDoInfo = (): DoInfo => ({
     date: getTodayString(),
     timePeriod: null,
@@ -11,8 +11,9 @@ export const getBaseDoInfo = (): DoInfo => ({
     timezone: null,
     recurrence: null
 });
+// #endregion
 
-// recurrence
+// #region recurrence
 export const getRRuleDtStart = (date: DateString, rruleStr: string): DateString | null => {
     const rrule = parseRawRRule(rruleStr,date);
     if(!rrule) return null;
@@ -90,8 +91,9 @@ const parseRawRRule = (rruleStr: string, dtStart: DateString): RRule | null => {
 
     return rrule;
 }
+// #endregion
 
-// basic conversions
+// #region basic conversions
 export const toDateStr = (utcDate: Date, timezone?: string): DateString => {
     const properTimezone = (timezone) ? timezone : getTimezone();
     const zonedDate = toZonedTime(utcDate, properTimezone);
@@ -216,25 +218,9 @@ export const fromFloatingDate = (date: Date) =>
         date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(),
         date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds()
     );
+// #endregion
 
-// checks
-/*const isValidDoInfo = (doInfo: DoInfo | null): boolean => {
-    if(doInfo == null) return true;
-    return (
-        isValidDateString(doInfo.date) &&
-        ((!doInfo.timePeriod) || (
-            (doInfo.timePeriod.type === "exact")
-                ? ((0 <= doInfo.timePeriod.minutesDayStart) && (doInfo.timePeriod.minutesDayStart < 1440))
-                : isValidTimeOfDay(doInfo.timePeriod.timeOfDay)
-        )) &&
-        ((!doInfo.duration) || (0 < doInfo.duration)) &&
-        // [timezone check?]
-        ((!doInfo.recurrence) || (
-            (doInfo.date) && ()
-        ))
-    );
-}*/
-
+// #region comparisons
 const isTimePeriodEqual = (timep1: TimePeriod | null, timep2: TimePeriod | null) => {
     if(!timep1 && !timep2) return true;
 
@@ -265,6 +251,30 @@ export const isDoInfoEqual = (doInfo1: DoInfo | null, doInfo2: DoInfo | null): b
         (doInfo1?.timezone === doInfo2?.timezone)
     );
 }
+// #endregion
+
+// #region invariants
+const isValidDoInfo = (doInfo: DoInfo | null): boolean => {
+    if(doInfo == null) return true;
+    return (
+        // check date
+        isValidDateString(doInfo.date) &&
+        // check time period
+        ((!doInfo.timePeriod) || (
+            (doInfo.timePeriod.type === "exact")
+                ? ((0 <= doInfo.timePeriod.minutesDayStart) && (doInfo.timePeriod.minutesDayStart < 1440))
+                : isValidTimeOfDay(doInfo.timePeriod.timeOfDay)
+        )) &&
+        // check duration
+        ((!doInfo.duration) || (0 < doInfo.duration)) &&
+        // [INSERT timezone check?]
+        // check recurrence
+        ((!doInfo.recurrence) || (
+            isValidRecurrence(doInfo.recurrence) &&
+            (doInfo.date ? true : false)
+        ))
+    );
+}
 
 export const isValidDateComp = (year: number, month: number, day: number): boolean => {
     if(year<2026) return false;
@@ -291,6 +301,13 @@ const isValidTimeOfDay = (str: string): boolean => {
     return (str==="morning") || (str==="afternoon") || (str==="evening");
 };
 
+const isValidRecurrence = (rrule: RecurrenceRule): boolean => {
+    // TODO: write to check structure
+    return true;
+}
+// #endregion
+
+// #region parsing
 export const parseTimeString = (tstr: string): TimePeriod | null => {
     if(tstr==="") return null;
     // tod: "morning", "afternoon", "evening"
@@ -370,8 +387,9 @@ export const getTodayString = () => {
 export const getTomorrowString = () => {
     return toDateStr(getTomorrow());
 };
+// #endregion
 
-// time period management
+// #region time periods
 export const createTimePeriod = (type: string, newMinutesDayStart?: number, newTimeOfDay?: TimeOfDay): TimePeriod => {
     if((type === "exact") && newMinutesDayStart) return { type: "exact", minutesDayStart: newMinutesDayStart } as TimePeriod;
     if((type === "tod") && newTimeOfDay) return { type: "tod", timeOfDay: newTimeOfDay} as TimePeriod;
@@ -388,8 +406,9 @@ export const addDurationTPFormatted = (timePeriod: TimePeriod, duration: number)
     const ret = formatTimePeriod(addDurationTP(timePeriod, duration));
     return ret;
 }
+// #endregion
 
-// transformations
+// #region transformations
 export const getStartOfWeekStr = (dateString: DateString): DateString => {
     const date = toNativeDate(dateString);
     const startDate = getStartOfWeek(date);
@@ -430,8 +449,9 @@ export const getForwardOneWeekStr = (dateString: DateString): DateString => {
     date.setDate(date.getDate() + 7);
     return toDateStr(date);
 }
+// #endregion
 
-// formatting
+// #region formatting
 export const toWeekdayFormat = (dateString: DateString): string => {
     const date: Date = toNativeDate(dateString);
     const weekdayString: string = date.toLocaleDateString("en-US", { weekday: "long" });
@@ -479,8 +499,9 @@ export const formatRRule = (rrule: string | null): string => {
     
     return "custom";
 }
+// #endregion
 
-// to be reprocessed
+// #region to be reprocessed
 
 export const nowISO = (): ISOString => {
     const now = new Date();
@@ -541,3 +562,4 @@ export const formatDate = (date: Date): string => {
     if(isSameWeek(getToday(), date)) return getWeekday(date);
     return `${getMonthAbbr(date)} ${getDay(date)}`;
 };
+// #endregion
