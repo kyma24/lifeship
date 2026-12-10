@@ -49,7 +49,12 @@ const DatePicker = ({doInfo, onDateChange, onTimeChange, onRecurrenceChange}: {
         if(!next) return;
         // change date to next occurrence
         handleUpdateDate(next);
-    }
+    };
+
+    const handleGetNext = (): DateString | null => {
+        if(!doInfo) return null;
+        return getNextOccurrence(doInfo, doInfo.date);
+    };
 
     // custom date sheet
     const { openSheet, closeSheet } = useBottomSheet();
@@ -171,6 +176,7 @@ const DatePicker = ({doInfo, onDateChange, onTimeChange, onRecurrenceChange}: {
                                 onTomorrow={handleToTomorrow}
                                 onNoDate={handleToNoDate}
                                 onPostpone={(doInfo?.recurrence?.rrule) ? handleToNext : null}
+                                getPostponeDate={(doInfo?.recurrence?.rrule) ? handleGetNext : null}
                                 onCustomDate={handleCustomDate}
                             />
 

@@ -470,9 +470,10 @@ export const toMonthDayFormat = (dateString: DateString): string => {
     return monthDayString;
 }
 
-export const formatDateString = (dateString: DateString): string => {
+export const formatDateString = (dateString: DateString | null, isAbbr: boolean): string => {
+    if(!dateString || !isValidDateString(dateString)) return "";
     const date: Date = toNativeDate(dateString);
-    return formatDate(date);
+    return formatDate(date, isAbbr);
 }
 
 const formatTimeComponent = (comp: number | null): string => {
@@ -528,6 +529,7 @@ export const getStartOfDay = (today: Date): Date => new Date(new Date(today).set
 export const getEndOfDay = (today: Date): Date => new Date(new Date(today).setHours(23,59,59,999));
 
 const getWeekday = (date: Date): string => date.toLocaleDateString("en-US", { weekday: "long" });
+const getWeekdayAbbr = (date: Date): string => date.toLocaleDateString("en-US", { weekday: "short" });
 const getMonthAbbr = (date: Date): string => date.toLocaleDateString("en-US", { month: "short" });
 const getDay = (date: Date): string => date.toLocaleDateString("en-US", { day: "numeric" });
 
@@ -555,11 +557,11 @@ const isSameWeek = (today: Date, date: Date): boolean => {
     return (date >= startOfWeek) && (date <= endOfWeek);
 };
 
-export const formatDate = (date: Date): string => {
+export const formatDate = (date: Date, isAbbr: boolean): string => {
     if(isSameDay(getToday(), date)) return "Today";
     if(isSameDay(getYesterday(), date)) return "Yesterday";
     if(isSameDay(getTomorrow(), date)) return "Tomorrow";
-    if(isSameWeek(getToday(), date)) return getWeekday(date);
+    if(isSameWeek(getToday(), date)) return ((isAbbr) ? getWeekdayAbbr(date) : getWeekday(date));
     return `${getMonthAbbr(date)} ${getDay(date)}`;
 };
 // #endregion

@@ -12,7 +12,7 @@ const TaskDoDateDisplay = ({doInfo, withDate}: {
         return (
             <div className="flex flex-row items-center gap-2">
                 <div>
-                    {withDate && `${formatDateString(date)} `}
+                    {withDate && `${formatDateString(date, false)} `}
 
                     {timePeriod &&
                         <>

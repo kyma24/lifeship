@@ -1,24 +1,27 @@
+import { assert } from "@/utils/program/contracts";
 import { DateString } from "@/types"
 import { formatDateString, getTodayString, getTomorrowString, toWeekdayAbbrFormat } from "@/utils/dateUtils";
 import { Calendar, CircleSlash, Forward, SkipForward, Sun } from "lucide-react"
 
-const ScheduleSuggestList = ({ date, onToday, onTomorrow, onPostpone, onNoDate, onCustomDate }: {
+const ScheduleSuggestList = ({ date, onToday, onTomorrow, onPostpone, getPostponeDate, onNoDate, onCustomDate }: {
     date: DateString | null,
     onToday: () => void,
     onTomorrow: () => void,
     onPostpone: (() => void) | null,
+    getPostponeDate: (() => DateString | null) | null,
     onNoDate: () => void,
     onCustomDate: () => void,
 }) => {
+    assert((onPostpone == null) == (getPostponeDate == null), "postpone missing required function");
 
     const isNotToday = (): boolean => {
         if(!date) return true;
-        return formatDateString(date) !== "Today";
+        return formatDateString(date, false) !== "Today";
     };
 
     const isNotTmrw = (): boolean => {
         if(!date) return true;
-        return formatDateString(date) !== "Tomorrow";
+        return formatDateString(date, false) !== "Tomorrow";
     };
 
     return (
@@ -61,7 +64,7 @@ const ScheduleSuggestList = ({ date, onToday, onTomorrow, onPostpone, onNoDate, 
                 </li>
             )}
             
-            { (onPostpone) && (
+            { (onPostpone && getPostponeDate) && (
                 <li>
                     <button
                         onClick={onPostpone}
@@ -75,7 +78,7 @@ const ScheduleSuggestList = ({ date, onToday, onTomorrow, onPostpone, onNoDate, 
                             <p>Postpone</p>
                         </div>
 
-                        <p>{"[DAY]"}</p>
+                        <p>{formatDateString(getPostponeDate(), true)}</p>
                     </button>
                 </li>
             )}
