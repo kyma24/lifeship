@@ -1,6 +1,6 @@
 import CheckTaskButton from "@/components/buttons/CheckTaskButton";
 import Divider from "@/components/Divider";
-import SubtaskDropdown from "@/components/schedule-items/SubtaskDropdown";
+import SubtaskDropdown from "@/components/tasks/SubtaskDropdown";
 import useSubtaskCompletion from "@/hooks/useSubtaskCompletion";
 import useSubtasks from "@/hooks/useSubtasks";
 import { Task } from "@/types";

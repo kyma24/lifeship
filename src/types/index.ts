@@ -1,10 +1,7 @@
-import { Block, PartialBlock } from "./block";
 import { DoInfo, ISOString } from "./date";
-import { PartialTask, Task } from "./task";
 
 export * from "./task";
 export * from "./date";
-export * from "./block";
 export * from "./misc";
 export * from "./exception";
 
@@ -30,12 +27,9 @@ export interface BaseItem {
     dirty: boolean;
 }
 
-export type ScheduleItem = Task | Block;
-export type PartialScheduleItem = PartialTask | PartialBlock;
-
-export interface RemoteItem {
+export interface RemoteTask {
     id: string;
-    variant: "task" | "block";
+    variant?: string;
     name: string;
     parent_id: string;
     child_order: number;
@@ -54,13 +48,9 @@ export interface RemoteItem {
     color?: string;
     icon?: string;
 
-    // task
     priority?: number;
     checked: boolean;
     checked_at?: ISOString;
-
-    // block
-    fixed: boolean;
 
     deleted_at?: ISOString;
     updated_at: ISOString;

@@ -1,4 +1,4 @@
-import { ScheduleItem } from ".";
+import { Task } from ".";
 export interface MenuItemInfo {
     id: string;
     label: string;
@@ -14,12 +14,12 @@ export interface DropdownOption {
     meta?: string | null;
 }
 
-export interface DayItemBuckets {
-    overdue: ScheduleItem[];
-    unsorted: ScheduleItem[];
-    scheduled: ScheduleItem[];
-    morning?: ScheduleItem[];
-    afternoon?: ScheduleItem[];
-    evening?: ScheduleItem[];
-    completed: ScheduleItem[];
+export interface DayTaskBuckets {
+    overdue: Task[];
+    unsorted: Task[];
+    scheduled: Task[];
+    morning?: Task[];
+    afternoon?: Task[];
+    evening?: Task[];
+    completed: Task[];
 }

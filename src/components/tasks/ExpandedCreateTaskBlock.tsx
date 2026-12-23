@@ -1,95 +1,94 @@
-import { DateString, DoInfo, PartialScheduleItem, RecurrenceRule } from "@/types";
+import { DateString, DoInfo, PartialTask, RecurrenceRule } from "@/types";
 import { useState } from "react";
 import Divider from "../Divider";
 import DatePicker from "../doInfo/DatePicker";
 import { getBaseDoInfo } from "@/utils/dateUtils";
 import { useNavigate } from "react-router-dom";
 
-const ExpandedCreateItemBlock = ({ variant, defaultItem, onCreateItem, onClose }: {
-    variant: "task" | "block",
-    defaultItem: PartialScheduleItem,
-    onCreateItem: (draftItem: PartialScheduleItem) => void,
+const ExpandedCreateTaskBlock = ({ baseTask, onCreateTask, onClose }: {
+    baseTask: PartialTask,
+    onCreateTask: (draftTask: PartialTask) => void,
     onClose: () => void,
 }) => {
-    const [draftItem, setDraftItem] = useState<PartialScheduleItem>(defaultItem);
+    const [draftTask, setDraftTask] = useState<PartialTask>(baseTask);
 
     const navigate = useNavigate();
 
     const handleCancel = () => {
-        setDraftItem(defaultItem);
+        setDraftTask(baseTask);
         onClose();
     };
     
     const handleSubmit = () => {
-        if(draftItem.name?.trim() === "") return;
-        onCreateItem(draftItem);
-        setDraftItem(defaultItem);
+        if(draftTask.name?.trim() === "") return;
+        onCreateTask(draftTask);
+        setDraftTask(baseTask);
         onClose();
     }
 
     const handleDateChange = (newDate: DateString | null) => {
-        const updates: PartialScheduleItem = { doInfo:
+        const updates: PartialTask = { doInfo:
             (!newDate)
                 ? null
-                : { ...draftItem.doInfo ?? getBaseDoInfo(), date: newDate}
+                : { ...draftTask.doInfo ?? getBaseDoInfo(), date: newDate}
         }
-        setDraftItem({...draftItem, ...updates});
+        setDraftTask({...draftTask, ...updates});
     }
 
     const handleTimeChange = (newTime: Partial<DoInfo> | null) => {
         // feat: add date if none
-        if(!draftItem.doInfo) return;
+        if(!draftTask.doInfo) return;
 
-        const updates: PartialScheduleItem = { doInfo:
+        const updates: PartialTask = { doInfo:
             (newTime)
-                ? { ...draftItem.doInfo, ...newTime }
-                : { ...draftItem.doInfo,
+                ? { ...draftTask.doInfo, ...newTime }
+                : { ...draftTask.doInfo,
                     timePeriod: null,
                     duration: null,
                     timezone: null }
         };
-        setDraftItem({...draftItem, ...updates});
+        setDraftTask({...draftTask, ...updates});
     }
 
     const handleRecurrenceChange = (newRecurrence: RecurrenceRule | null, newDate: DateString | null) => {
         // feat: add date if none
-        if(!draftItem.doInfo) return;
+        if(!draftTask.doInfo) return;
 
-        const updates: PartialScheduleItem = { doInfo:
+        const updates: PartialTask = { doInfo:
             (newDate)
-                ? { ...draftItem.doInfo, 
+                ? { ...draftTask.doInfo, 
                     date: newDate,
                     recurrence: newRecurrence }
                 : null
         };
-        setDraftItem({...draftItem, ...updates});
+        setDraftTask({...draftTask, ...updates});
         if(newDate) navigate(`/plan/${newDate}`);
     }
 
     return (
         <li className="flex flex-col w-full border border-gray-700 rounded-2xl">
             <div className="flex flex-col px-4 p-3 gap-2">
-                {/* item name / description */}
+                {/* task name / description */}
                 <div className="flex flex-col">
                     <input
-                        value={draftItem.name}
-                        onChange={e => setDraftItem({...draftItem, name: e.target.value})}
-                        placeholder={`${variant} name`}
-                        className={`outline-none font-bold text-xl ${(draftItem.name !== "") ? "text-[#f3f4f6]" : ""}`}
+                        value={draftTask.name}
+                        onChange={e => setDraftTask({...draftTask, name: e.target.value})}
+                        placeholder="task name"
+                        className={`outline-none font-bold text-xl ${(draftTask.name !== "") ? "text-[#f3f4f6]" : ""}`}
                     />
                     
                     <textarea
-                        value={draftItem.description}
-                        onChange={e => setDraftItem({...draftItem, description: e.target.value})}
+                        value={draftTask.description}
+                        onChange={e => setDraftTask({...draftTask, description: e.target.value})}
                         placeholder="description"
-                        className={`outline-none field-sizing-content text-lg ${(draftItem.name !== "") ? "text-[#f3f4f6]" : ""}`}
+                        className={`outline-none field-sizing-content text-lg ${(draftTask.name !== "") ? "text-[#f3f4f6]" : ""}`}
                     />
                 </div>
 
                 {/* property tags, e.g. doInfo/priority/tags */}
                 <div className="flex flex-row gap-2">
                     <DatePicker 
-                        doInfo={draftItem.doInfo!}
+                        doInfo={draftTask.doInfo!}
                         onDateChange={handleDateChange}
                         onTimeChange={handleTimeChange}
                         onRecurrenceChange={handleRecurrenceChange}
@@ -115,7 +114,7 @@ const ExpandedCreateItemBlock = ({ variant, defaultItem, onCreateItem, onClose }
                         className="flex align-center justify-center p-2 bg-gray-800 rounded-md"
                         onClick={handleSubmit}
                     >
-                        <p className="leading-5">add {variant}</p>
+                        <p className="leading-5">add task</p>
                     </button>
                 </div>
             </div>
@@ -123,4 +122,4 @@ const ExpandedCreateItemBlock = ({ variant, defaultItem, onCreateItem, onClose }
     );
 };
 
-export default ExpandedCreateItemBlock;
+export default ExpandedCreateTaskBlock;

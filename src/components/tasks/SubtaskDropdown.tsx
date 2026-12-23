@@ -1,9 +1,9 @@
-import { ScheduleItem } from "@/types";
+import { Task } from "@/types";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import ItemList from "@/components/schedule-items/ItemList";
+import TaskList from "@/components/tasks/TaskList";
 
 const SubtaskDropdown = ({ subtasks, checkedCount, isExpanded, onExpand, onCompleteSubtask }: {
-    subtasks: ScheduleItem[],
+    subtasks: Task[],
     checkedCount: number,
     isExpanded: boolean,
     onExpand: () => void,
@@ -13,8 +13,8 @@ const SubtaskDropdown = ({ subtasks, checkedCount, isExpanded, onExpand, onCompl
         <div>
             {/* subtask list */}
             { isExpanded &&
-                <ItemList
-                    items={subtasks}
+                <TaskList
+                    tasks={subtasks}
                     onCompleteTask={onCompleteSubtask}
                     withDate={true}
                     isSubtask={true}

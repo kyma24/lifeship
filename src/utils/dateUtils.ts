@@ -1,5 +1,5 @@
 import { RRule, rrulestr } from "rrule";
-import { AllTimesOfDay, DateComponents, DateString, DoInfo, ISOString, RecurrenceRule, RemoteException, RemoteItem, RRuleProps, ScheduleItem, Task, TimeOfDay, TimePeriod } from "../types"
+import { AllTimesOfDay, DateComponents, DateString, DoInfo, ISOString, RecurrenceRule, RemoteTask, RRuleProps, Task, TimeOfDay, TimePeriod } from "../types"
 import { toZonedTime } from "date-fns-tz";
 import { rruleWeekdays } from "./constants";
 
@@ -34,12 +34,12 @@ export const getNextOccurrence = (doInfo: DoInfo, date: DateString): DateString 
     return (next) ? toDateStr(fromFloatingDate(next)) : null;
 }
 
-export const itemWillOccurOn = (item: ScheduleItem, date: DateString): boolean => {
-    if(!item.doInfo) return false;
-    if(!item.doInfo.recurrence?.rrule) return item.doInfo.date === date;
+export const taskWillOccurOn = (task: Task, date: DateString): boolean => {
+    if(!task.doInfo) return false;
+    if(!task.doInfo.recurrence?.rrule) return task.doInfo.date === date;
 
-    const rrule = rrulestr(item.doInfo.recurrence.rrule, {
-        dtstart: toFloatingDate(item.doInfo.date)
+    const rrule = rrulestr(task.doInfo.recurrence.rrule, {
+        dtstart: toFloatingDate(task.doInfo.date)
     });
 
     const targetStart = getStartOfDay(toFloatingDate(date));
@@ -116,7 +116,7 @@ export const dateStrToISO = (str: DateString): ISOString => {
     return nativeDate.toISOString() as ISOString;
 };
 
-export const toLocalDoInfo = (remoteItem: RemoteItem): DoInfo => {
+export const toLocalDoInfo = (remoteItem: RemoteTask): DoInfo => {
     const retInfo = {
         date: remoteItem.do_date,
         duration: remoteItem.duration ?? null,

@@ -1,17 +1,17 @@
-import { useScheduleItems } from '@/context/ScheduleItemContext';
+import { useTasks } from '@/context/TaskContext';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom'
 import DatePicker from '@/components/doInfo/DatePicker';
 
-import { Ellipsis, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import CheckTaskButton from '@/components/buttons/CheckTaskButton';
 import { DateString, DoInfo, PartialTask, RecurrenceRule, Task } from '@/types';
 import { defaultTask } from '@/utils/constants';
-import ItemList from '@/components/schedule-items/ItemList';
+import TaskList from '@/components/tasks/TaskList';
 import useSubtasks from '@/hooks/useSubtasks';
-import CreateTaskBlock from '@/components/schedule-items/tasks/CreateTaskBlock';
-import { getBaseDoInfo, isValidDateString, nowISO, itemWillOccurOn } from '@/utils/dateUtils';
-import { mergeItemWithException } from '@/utils/exceptionUtils';
+import { CreateTaskBlock } from '@/components/tasks/CreateTaskBlock';
+import { getBaseDoInfo, isValidDateString, nowISO, taskWillOccurOn } from '@/utils/dateUtils';
+import { mergeTaskWithException } from '@/utils/exceptionUtils';
 import MenuButton from '@/components/buttons/MenuButton';
 
 const TaskView = () => {
@@ -24,14 +24,14 @@ const TaskView = () => {
     // if single, undefined; else, datestring occurrenceDate
     const date = params.date ?? null;
 
-    const { rootItems, rootExceptions } = useScheduleItems();
+    const { rootTasks, rootExceptions } = useTasks();
 
     // get base task
     const baseTask = useMemo(() =>
-        rootItems.find((item) => item.id === id)
-    , [rootItems, id]);
+        rootTasks.find((task) => task.id === id)
+    , [rootTasks, id]);
 
-    const isRecurring = baseTask?.doInfo?.recurrence?.rrule ?? false;
+    const isRecurring: boolean = Boolean(baseTask?.doInfo?.recurrence?.rrule);
 
     // get corresponding exception
     const exception = useMemo(() =>
@@ -61,7 +61,7 @@ const TaskView = () => {
     // merge into display task
     const task = useMemo(() =>
         (baseTask && exception)
-            ? mergeItemWithException(baseTask, exception)
+            ? mergeTaskWithException(baseTask, exception)
             : {...baseTask, doInfo: (baseTask?.doInfo)
                 ? ((isRecurring) ? {...baseTask.doInfo, date } : baseTask.doInfo)
                 : {...getBaseDoInfo(), date }
@@ -70,13 +70,13 @@ const TaskView = () => {
 
     const navigate = useNavigate();
 
-    const { createTask, editTaskAll, editTaskOne, deleteItem, toggleChecked } = useScheduleItems();
+    const { createTask, editTaskAll, editTaskOne, deleteTask, toggleChecked } = useTasks();
 
     const { subtasks } = useSubtasks(id!);
 
     // initialize
     useEffect(() => {
-        if((task?.variant === "task") && (initFor.current !== task.id)) {
+        if(task && (initFor.current !== task.id)) {
             const {id, ...partialTask} = task;
             initFor.current = id;
             setModTask(partialTask);
@@ -103,7 +103,15 @@ const TaskView = () => {
     const handleSubmitSingle = (taskUpdates: PartialTask = modTask) => {
         if(taskUpdates.name?.trim() === "")
             taskUpdates.name = task.name;
+
+        // safeguard for non-recurring tasks
+        if(!isRecurring) {
+            handleSubmitAll(taskUpdates);
+            return;
+        }
+
         if(!task.doInfo?.date) return;
+        
         // if has exception, do not make separate one on top of it
         editTaskOne(
             id!,
@@ -205,7 +213,7 @@ const TaskView = () => {
     // plan: open dropdown to delete single/all
     const handleTaskDelete = async () => {
         if(window.confirm('Delete this task?')) {
-            deleteItem(id!);
+            deleteTask(id!);
             navigate(-1);
         }
     }
@@ -215,15 +223,14 @@ const TaskView = () => {
 
     // valid date in recurrence? (no occurrence exception)
     if(isRecurring && date && (!exception) 
-        && (!itemWillOccurOn(baseTask, date as DateString) || hasEffectChangedDate)) {
+        && (!taskWillOccurOn(baseTask, date as DateString) || hasEffectChangedDate)) {
         return (<div>task on date does not exist</div>);
     }
 
-    // non-task item
-    if(task.variant !== "task") return (<div>not a task</div>);
-
     // loading buffer
     if(loading) return (<div>loading...</div>);
+
+    console.log(exception);
     
     return (
         <div className="w-full flex flex-col items-center p-3 gap-3 overflow-x-hidden overflow-y-scroll">
@@ -307,13 +314,13 @@ const TaskView = () => {
 
             {/* subtasks */}
             <div className="flex flex-col w-full gap-3">
-                <ItemList
-                    items={subtasks ?? []}
+                <TaskList
+                    tasks={subtasks ?? []}
                     onCompleteTask={toggleChecked}
                     withDate={true}
                 />
                 <CreateTaskBlock 
-                    defaultTask={defaultTask} 
+                    baseTask={defaultTask} 
                     onCreateTask={handleCreateSubtask}
                 />
             </div>

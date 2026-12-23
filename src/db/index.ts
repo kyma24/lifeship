@@ -1,16 +1,15 @@
 import Dexie, { Table } from "dexie";
-import { Block, DateString, ItemOverrides, PartialBlock, PartialScheduleItem, PartialTask, RecurrenceException, ScheduleItem, Task } from "@/types";
-import { getBaseDoInfo, getRRuleDtStart, ISOToDateStr, itemWillOccurOn, nowISO } from "@/utils/dateUtils";
+import { DateString, TaskOverrides, PartialTask, RecurrenceException, Task } from "@/types";
+import { getBaseDoInfo, getRRuleDtStart, ISOToDateStr, taskWillOccurOn, nowISO } from "@/utils/dateUtils";
 import { useLiveQuery } from "dexie-react-hooks";
-import { compareItemsByDate, createTaskFromDraft } from "@/utils/taskUtils";
+import { compareTasksByDate, createTaskFromDraft } from "@/utils/taskUtils";
 import { supabase } from "@/lib/supabase";
-import { toLocalItemShape, toRemoteItemShape } from "@/utils/itemUtils";
+import { toLocalTaskShape, toRemoteTaskShape } from "@/utils/taskUtils";
 import { debouncedSync, setLastSyncedAt } from "@/utils/backend/sync";
 import { getCurrentUserId } from "@/utils/backend/auth";
 import { getOverrides, toLocalExceptionShape, toRemoteExceptionShape } from "@/utils/exceptionUtils";
 import { nanoid } from "nanoid";
 import { getDeviceId } from "@/utils/backend/device";
-import { createBlockFromDraft } from "@/utils/blockUtils";
 
 interface SyncStateRec {
     key: string;
@@ -18,14 +17,14 @@ interface SyncStateRec {
 }
 
 class AppDatabase extends Dexie {
-    items!: Table<ScheduleItem, string>;
+    tasks!: Table<Task, string>;
     exceptions!: Table<RecurrenceException, string>;
     syncState!: Table<SyncStateRec, string>;
 
     constructor() {
         super("AppDatabase");
         this.version(1).stores ({
-            items: "id, parentId, doInfo.date, variant, [variant+checked], [parentId+deletedAt], [doInfo.date+deletedAt]",
+            tasks: "id, parentId, doInfo.date, [parentId+deletedAt], [doInfo.date+deletedAt]",
             exceptions: "id, itemId, effectDate, occurrenceDate, [itemId+effectDate], [itemId+occurrenceDate]",
             syncState: "key"
         });
@@ -39,7 +38,7 @@ export const db = new AppDatabase();
 export const createTaskAPI = async (task: PartialTask, userId: string) => {
     const id: string = nanoid();
     const validTask: Task = createTaskFromDraft(id, {...task, userId});
-    await db.items.add({...validTask,
+    await db.tasks.add({...validTask,
         createdAt: nowISO(),
         updatedAt: nowISO(),
         dirty: true
@@ -47,26 +46,14 @@ export const createTaskAPI = async (task: PartialTask, userId: string) => {
     debouncedSync();
 }
 
-export const createBlockAPI = async (block: PartialBlock, userId: string) => {
-    const id: string = nanoid();
-    const validBlock: Block = createBlockFromDraft(id, {...block, userId});
-    await db.items.add({...validBlock,
-        createdAt: nowISO(),
-        updatedAt: nowISO(),
-        dirty: true
-    });
-    debouncedSync();
-}
-
-export const updateItem = async (
+const updateTaskHelper = async (
     id: string, 
-    modItem: PartialScheduleItem
+    modTask: PartialTask
 ) => {
-    await db.items.update(id, {...modItem,
+    await db.tasks.update(id, {...modTask,
         updatedAt: nowISO(),
         dirty: true
     });
-
     debouncedSync();
 }
 
@@ -76,8 +63,8 @@ export const updateTask = async (
     effectDate?: DateString,
     occurrenceDate?: DateString
 ) => {
-    const task = await db.items.get(taskId);
-    if(!task || (task.variant !== "task")) return;
+    const task = await db.tasks.get(taskId);
+    if(!task) return;
 
     // handle exception
     if(effectDate) {
@@ -88,7 +75,7 @@ export const updateTask = async (
             .first();
 
         // get overrides
-        let overrides: ItemOverrides = getOverrides(task, {...effException?.overrides, ...taskUpdates});
+        let overrides: TaskOverrides = getOverrides(task, {...effException?.overrides, ...taskUpdates});
 
         // edge case: same date as og task
         if(task.doInfo && taskUpdates.doInfo && (task.doInfo.date === taskUpdates.doInfo.date)) {
@@ -109,7 +96,7 @@ export const updateTask = async (
         else if(effException) deleteException(effException.id);
 
         // [revisit edge case] if in recurrence, remove og occurrence date's task
-        if(occurrenceDate && (effectDate !== occurrenceDate) && itemWillOccurOn(task, occurrenceDate)) {
+        if(occurrenceDate && (effectDate !== occurrenceDate) && taskWillOccurOn(task, occurrenceDate)) {
             const ogOccException = await db.exceptions
                 .where("[itemId+effectDate]")
                 .equals([taskId, occurrenceDate])
@@ -139,7 +126,7 @@ export const updateTask = async (
 
     // handle base task updates
     else {
-        const draftItem = {...task, ...taskUpdates} as ScheduleItem;
+        const draftItem = {...task, ...taskUpdates} as Task;
         
         // get base date, recurrence rule
         const date = task?.doInfo?.date;
@@ -150,7 +137,7 @@ export const updateTask = async (
             // set recurrence dtStart to valid date
             const validDtStart = getRRuleDtStart(date, rruleStr);
             if(validDtStart) {
-                updateItem(taskId, {...taskUpdates,
+                updateTaskHelper(taskId, {...taskUpdates,
                     doInfo: { ...(taskUpdates.doInfo ?? getBaseDoInfo()),
                         date: validDtStart
                     }
@@ -160,7 +147,7 @@ export const updateTask = async (
         } 
         // normal update otherwise
         else {
-            updateItem(taskId, taskUpdates);
+            updateTaskHelper(taskId, taskUpdates);
         }
     }
 }
@@ -170,7 +157,7 @@ const getDescendantIds = async (rootId: string) => {
     let curParents = [rootId];
 
     while(curParents.length > 0) {
-        const children = await db.items
+        const children = await db.tasks
             .where("parentId")
             .anyOf(curParents)
             .toArray();
@@ -183,12 +170,11 @@ const getDescendantIds = async (rootId: string) => {
     return descendants;
 }
 
-export const deleteItemAPI = async (id: string) => {
+export const deleteTaskAPI = async (id: string) => {
     const toDeleteIds = await getDescendantIds(id);
-    await db.items
+    await db.tasks
         .where("id")
         .anyOf(toDeleteIds)
-        //.delete();
         .modify({ 
             updatedAt: nowISO(),
             deletedAt: nowISO(),
@@ -205,7 +191,7 @@ export const deleteItemAPI = async (id: string) => {
     debouncedSync();
 }
 
-const createException = async (date: DateString, taskId: string, variant: "modified" | "deleted", overrides?: ItemOverrides) => {
+const createException = async (date: DateString, taskId: string, variant: "modified" | "deleted", overrides?: TaskOverrides) => {
     const userId = await getCurrentUserId();
     if(!userId) return;
 
@@ -234,7 +220,7 @@ const createException = async (date: DateString, taskId: string, variant: "modif
 const updateException = async (
     id: string, 
     variant: "modified" | "deleted", 
-    overrides?: ItemOverrides
+    overrides?: TaskOverrides
 ) => {
     if(variant === "modified") {
         const exc = await db.exceptions.get(id);
@@ -267,10 +253,10 @@ const deleteException = async (id: string) => {
     });
 }
 
-const deleteAllExceptionsOfItemAPI = async (itemId: string) => {
+const deleteAllExceptionsOfTaskAPI = async (taskId: string) => {
     const toDeleteIds = (await db.exceptions
         .where("itemId")
-        .equals(itemId)
+        .equals(taskId)
         .toArray())
         .map((exc) => exc.id);
 
@@ -287,9 +273,8 @@ const toggleCheckedEx = async (taskId: string, date: DateString) => {
         
     const taskException = occExceptions.find((ex) => ex.variant === "modified");
 
-    const task = await db.items.get(taskId);
-    if(!task) throw new Error(`Item ${taskId} not found`);
-    if(task.variant !== "task") throw new Error(`Item ${taskId} cannot be checked`);
+    const task = await db.tasks.get(taskId);
+    if(!task) throw new Error(`Task ${taskId} not found`);
 
     if(!taskException) {
         // create if no exception exists yet
@@ -309,15 +294,14 @@ const toggleCheckedEx = async (taskId: string, date: DateString) => {
 }
 
 export const toggleCheckedAPI = async (id: string, date?: DateString) => {
-    const task = await db.items.get(id);
-    if(!task) throw new Error(`Item ${id} not found`);
-    if(task.variant !== "task") throw new Error(`Item ${id} cannot be checked`);
+    const task = await db.tasks.get(id);
+    if(!task) throw new Error(`Task ${id} not found`);
 
     const isRecurring = task.doInfo?.recurrence?.rrule || false;
 
     if(isRecurring && date) toggleCheckedEx(task.id, date);
     else {
-        await db.items.update(id, {
+        await db.tasks.update(id, {
             checked: !task.checked,
             checkedAt: (task.checked) ? null : nowISO(),
             updatedAt: nowISO(),
@@ -329,10 +313,10 @@ export const toggleCheckedAPI = async (id: string, date?: DateString) => {
 }
 
 // queries
-export const useTasksQueryAll = (): ScheduleItem[] =>
+export const useTasksQueryAll = (): Task[] =>
     useLiveQuery(async () => {
-        const items = await db.items.toArray();
-        return items.sort(compareItemsByDate);
+        const tasks = await db.tasks.toArray();
+        return tasks.sort(compareTasksByDate);
     }, []) ?? [];
 
 export const useExceptionsQueryAll = (): RecurrenceException[] => 
@@ -341,92 +325,92 @@ export const useExceptionsQueryAll = (): RecurrenceException[] =>
         return exceptions;
     }, []) ?? [];
 
-export const getItemByIdAPI = async (id: string): Promise<ScheduleItem | undefined> => {
+export const getTaskByIdAPI = async (id: string): Promise<Task | undefined> => {
     try {
-        const rawBaseItem = db.items.get(id);
-        return rawBaseItem;
+        const rawBaseTask = db.tasks.get(id);
+        return rawBaseTask;
     } catch (err) {
         throw new Error(`Failed to fetch task: ${err}`);
     }
 }
 
-export const getTasksByDayAPI = async (today: DateString): Promise<ScheduleItem[]> => {
+export const getTasksByDayAPI = async (today: DateString): Promise<Task[]> => {
     try {
-        const rawBaseItems= await db.items
+        const rawBaseTasks= await db.tasks
             .where("[doInfo.date+deletedAt]")
             .equals([today,""])
             .toArray();
-        return rawBaseItems;
+        return rawBaseTasks;
     } catch (err) {
-        throw new Error(`Failed to fetch items: ${err}`);
+        throw new Error(`Failed to fetch tasks: ${err}`);
     }
 };
 
-export const getItemsBeforeDateAPI = async (endDate: DateString): Promise<ScheduleItem[]> => {
+// NOT IN USE
+export const getTasksBeforeDateAPI = async (endDate: DateString): Promise<Task[]> => {
     try {
-        const rawBaseItems= await db.items
+        const rawBaseTasks= await db.tasks
             .where("doInfo.date")
             .belowOrEqual(endDate)
             .toArray();
         // go thru exceptions w/ final doDate before endDate, collect
-        return rawBaseItems;
+        return rawBaseTasks;
     } catch (err) {
-        throw new Error(`Failed to fetch items: ${err}`);
+        throw new Error(`Failed to fetch tasks: ${err}`);
     }
 }
 
-export const getTasksByDateRangeAPI = async (startDate: DateString, endDate: DateString): Promise<ScheduleItem[]> => {
-    // NOT IN USE
+// NOT IN USE
+export const getTasksByDateRangeAPI = async (startDate: DateString, endDate: DateString): Promise<Task[]> => {
     try {
-        return await db.items
+        return await db.tasks
             .where("doInfo.date")
             .between(startDate, endDate)
             .sortBy("doInfo.date");
     } catch (err) {
-        throw new Error(`Failed to fetch items: ${err}`);
+        throw new Error(`Failed to fetch tasks: ${err}`);
     }
 };
 
-export const getTasksByParentIdAPI = async (parentId: string): Promise<ScheduleItem[]> => {
+export const getTasksByParentIdAPI = async (parentId: string): Promise<Task[]> => {
     try {
-        const rawBaseTasks = await db.items
+        const rawBaseTasks = await db.tasks
             .where("[parentId+deletedAt]")
             .equals([parentId,""])
             .toArray();
         return rawBaseTasks;
     } catch (err) {
-        throw new Error(`Failed to fetch items: ${err}`);
+        throw new Error(`Failed to fetch tasks: ${err}`);
     }
 };
 
-export const getItemsToDisplayAPI = async (): Promise<ScheduleItem[]> => {
+export const getTasksToDisplayAPI = async (): Promise<Task[]> => {
     try {
-        const rawBaseItems = await db.items  
+        const rawBaseTasks = await db.tasks  
             .where("[parentId+deletedAt]")
             .equals(["",""])
             .toArray();
-        return rawBaseItems;
+        return rawBaseTasks;
     } catch (err) {
-        throw new Error(`Failed to fetch items: ${err}`);
+        throw new Error(`Failed to fetch tasks: ${err}`);
     }
 }
 
 export const getSubtaskCheckedCountAPI = (parentId: string) => (
-    db.items
+    db.tasks
     .where("[parentId+deletedAt]")
     .equals([parentId,""])
-    .and(item => (item.variant==="task" && item.checked))
+    .and(task => task.checked)
     .count()
 );
 
 // runs on new day
 export const processCheckedAPI = async (today: DateString) => {
-    const checkedTasks = await db.items.filter(task => (task.variant === "task") && (task.checked || false)).toArray();
+    const checkedTasks = await db.tasks.filter(task => (task.checked || false)).toArray();
     const checkedExceptions = await db.exceptions.filter(ex => (ex.overrides?.checked || false)).toArray();
 
     // process checked tasks
     for(const task of checkedTasks) {
-        if(task?.variant !== "task") continue;
         if(!task.checked || !task.checkedAt) continue;
 
         // checked off future task -> don't process yet
@@ -438,16 +422,16 @@ export const processCheckedAPI = async (today: DateString) => {
         if(task.parentId) continue;
 
         // tombstone task
-        await deleteItemAPI(task.id);
+        await deleteTaskAPI(task.id);
 
         // tombstone all exceptions connected to task
-        await deleteAllExceptionsOfItemAPI(task.id);
+        await deleteAllExceptionsOfTaskAPI(task.id);
     }
 
     // process checked exceptions
     for(const exc of checkedExceptions) {
-        const task = await db.items.get(exc.itemId);
-        if(exc.deletedAt || (task?.variant !== "task")) continue;
+        const task = await db.tasks.get(exc.itemId);
+        if(exc.deletedAt || !task) continue;
         
         const overrides = exc.overrides;
         // shouldn't happen, filtered out non-checked
@@ -463,7 +447,7 @@ export const processCheckedAPI = async (today: DateString) => {
         
         // no recurrence: soft delete
         if(!task.doInfo?.recurrence?.rrule) {
-            deleteItemAPI(task.id);
+            deleteTaskAPI(task.id);
             return;
         }
 
@@ -476,18 +460,18 @@ export const processCheckedAPI = async (today: DateString) => {
 export const pushChangesAPI = async () => {
     const userId = await getCurrentUserId();
 
-    // items
-    const dirtyItems = await db.items.filter(it => it.dirty).toArray();
+    // tasks
+    const dirtyTasks = await db.tasks.filter(it => it.dirty).toArray();
 
-    for(const item of dirtyItems) {
-        const remoteItem = { ...toRemoteItemShape(item), user_id: userId };
+    for(const task of dirtyTasks) {
+        const remoteTask = { ...toRemoteTaskShape(task), user_id: userId };
 
         const { error } = await supabase
-            .from("items")
-            .upsert(remoteItem);
+            .from("tasks")
+            .upsert(remoteTask);
         
         if(!error) {
-            await db.items.update(item.id, { dirty: false });
+            await db.tasks.update(task.id, { dirty: false });
             console.log("success");
         } else {
             console.log(error);
@@ -516,9 +500,9 @@ export const pushChangesAPI = async () => {
 export const pullChangesAPI = async (lastSyncedAt: string) => {
     const userId = await getCurrentUserId();
 
-    // items
+    // tasks
     const { data: remoteItems } = await supabase
-        .from("items")
+        .from("tasks")
         .select("*")
         .eq("user_id", userId)
         .gt("updated_at", lastSyncedAt);
@@ -526,14 +510,14 @@ export const pullChangesAPI = async (lastSyncedAt: string) => {
     for(const remote of (remoteItems ?? [])) {
         // remove dead rows
         if(remote.deleted_at) {
-            await db.items.delete(remote.id);
+            await db.tasks.delete(remote.id);
             continue;
         }
 
-        const local = await db.items.get(remote.id);
+        const local = await db.tasks.get(remote.id);
         // last write wins: local less recent
         if(!local || (remote.updated_at > local.updatedAt)) {
-            await db.items.put(toLocalItemShape(remote)!);
+            await db.tasks.put(toLocalTaskShape(remote)!);
         }
     }
 
@@ -562,20 +546,20 @@ export const pullChangesAPI = async (lastSyncedAt: string) => {
 export const hardPullAPI = async () => {
     const userId = await getCurrentUserId();
 
-    // items
-    const { data: allRemoteItems, error: itemsError } = await supabase
-        .from("items")
+    // tasks
+    const { data: allRemoteTasks, error: tasksError } = await supabase
+        .from("tasks")
         .select("*")
         .eq("user_id", userId)
-        // don't repull deleted items
+        // don't repull deleted tasks
         .is("deleted_at", null);
     
-    if(itemsError) throw itemsError;
+    if(tasksError) throw tasksError;
 
-    await db.transaction("rw", db.items, async () => {
-        await db.items.clear();
-        await db.items.bulkPut(
-            allRemoteItems.map(item => toLocalItemShape(item))
+    await db.transaction("rw", db.tasks, async () => {
+        await db.tasks.clear();
+        await db.tasks.bulkPut(
+            allRemoteTasks.map(task => toLocalTaskShape(task))
         );
     });
 
@@ -584,7 +568,7 @@ export const hardPullAPI = async () => {
         .from("exceptions")
         .select("*")
         .eq("user_id", userId)
-        // don't repull deleted items
+        // don't repull deleted tasks
         .is("deleted_at", null);
     
     if(exceptionsError) throw exceptionsError;

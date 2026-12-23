@@ -1,8 +1,8 @@
-import { useScheduleItems } from "@/context/ScheduleItemContext";
-import { DateString, DayItemBuckets, Task } from "@/types";
-import { getEndOfWeekStr, getFullWeekStrs, getStartOfWeekStr, getTodayString, itemWillOccurOn } from "@/utils/dateUtils";
-import { mergeItemsWithExceptions } from "@/utils/exceptionUtils";
-import { sortToDayItemBuckets } from "@/utils/itemUtils";
+import { useTasks } from "@/context/TaskContext";
+import { DateString, DayTaskBuckets, Task } from "@/types";
+import { getEndOfWeekStr, getFullWeekStrs, getStartOfWeekStr, getTodayString } from "@/utils/dateUtils";
+import { mergeTasksWithExceptions } from "@/utils/exceptionUtils";
+import { sortToDayTaskBuckets } from "@/utils/taskUtils";
 import { useMemo } from "react";
 
 const useWeekTasks = (date: DateString) => {
@@ -12,28 +12,28 @@ const useWeekTasks = (date: DateString) => {
     const startDate = (today > startOfWeek) ? today : startOfWeek;
     const endDate = getEndOfWeekStr(date);
 
-    // get all items & exceptions from context
-    const { rootItems, rootExceptions } = useScheduleItems();
+    // get all tasks & exceptions from context
+    const { rootTasks, rootExceptions } = useTasks();
 
-    const displayItemsInRange: Task[] = useMemo(() => 
-        mergeItemsWithExceptions(rootItems, rootExceptions, startDate, endDate, today)
-    , [rootItems, rootExceptions, startDate, endDate, today]);
+    const displayTasksInRange: Task[] = useMemo(() => 
+        mergeTasksWithExceptions(rootTasks, rootExceptions, startDate, endDate, today)
+    , [rootTasks, rootExceptions, startDate, endDate, today]);
 
-    const itemsByDay: Record<DateString, DayItemBuckets> = useMemo(() => {
+    const tasksByDay: Record<DateString, DayTaskBuckets> = useMemo(() => {
         const weekDates = getFullWeekStrs(startDate);
-        const res: Record<DateString, DayItemBuckets> = {};
+        const res: Record<DateString, DayTaskBuckets> = {};
 
         for(const date of weekDates) {
-            res[date] = sortToDayItemBuckets(date, 
+            res[date] = sortToDayTaskBuckets(date, 
                 // filter out for date
-                displayItemsInRange.filter(
-                    item => {
-                        return (!item.deletedAt) && (item.doInfo?.date) && (
+                displayTasksInRange.filter(
+                    task => {
+                        return (!task.deletedAt) && (task.doInfo?.date) && (
                         // overdue
-                        ((date === today) && (item.doInfo.date < date))
+                        ((date === today) && (task.doInfo.date < date))
                         /* recurring
-                        || itemWillOccurOn(item, date)*/
-                        || (item.doInfo.date === date)
+                        || taskWillOccurOn(task, date)*/
+                        || (task.doInfo.date === date)
                     );
                 }
                 )
@@ -41,9 +41,9 @@ const useWeekTasks = (date: DateString) => {
         }
 
         return res;
-    }, [displayItemsInRange]) ?? {};
+    }, [displayTasksInRange]) ?? {};
 
-    return itemsByDay;
+    return tasksByDay;
 }
 
 export default useWeekTasks;

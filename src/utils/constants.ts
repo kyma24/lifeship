@@ -1,5 +1,4 @@
-import { Block, BlockActions, MenuItemInfo, PartialTask, PartialBlock, DropdownOption, DateString, DayItemBuckets } from "@/types";
-import { SquarePen, Trash2 } from "lucide-react";
+import { PartialTask, DropdownOption, DateString, DayTaskBuckets } from "@/types";
 import { getTimezone } from "./dateUtils";
 
 export const defaultTask: PartialTask = {
@@ -9,16 +8,6 @@ export const defaultTask: PartialTask = {
   tags: [],
   doInfo: null,
   checked: false,
-  variant: "task"
-}
-
-export const defaultBlock: PartialBlock = {
-  name: "",
-  parentId: "",
-  description: "",
-  tags: [],
-  doInfo: null,
-  variant: "block"
 }
 
 export const defaultDayTask = (day: DateString): PartialTask => (
@@ -33,19 +22,7 @@ export const defaultDayTask = (day: DateString): PartialTask => (
   }
 );
 
-export const defaultDayBlock = (day: DateString): PartialBlock => (
-  {...defaultBlock,
-    doInfo: {
-      date: day,
-      timePeriod: null,
-      duration: null,
-      timezone: null,
-      recurrence: null
-    }
-  }
-);
-
-export const defaultDayItemBuckets: DayItemBuckets = {
+export const defaultDayTaskBuckets: DayTaskBuckets = {
   overdue: [],
   unsorted: [],
   scheduled: [],
@@ -54,11 +31,6 @@ export const defaultDayItemBuckets: DayItemBuckets = {
   evening: [],*/
   completed: []
 };
-
-export const blockMenu = (block: Block, actions: BlockActions): MenuItemInfo[] => ([
-    { id: "edit", label: "edit", icon: SquarePen, onClick: actions.edit},
-    { id: "delete", label: "delete", icon: Trash2, onClick: actions.delete, danger: true},
-]);
 
 export const getTimezoneDropdown = (): DropdownOption[] => [
   { label: "Floating time", description: "Time stays the same across time zones", meta: null },

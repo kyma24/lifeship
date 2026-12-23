@@ -1,6 +1,6 @@
 import { DateString, DoInfo, RecurrenceRule, TimePeriod } from "@/types";
 import { useState } from "react";
-import TaskDoDateDisplay from "../schedule-items/tasks/TaskDoDateDisplay";
+import TaskDoDateDisplay from "../tasks/TaskDoDateDisplay";
 import { autoUpdate, flip, FloatingNode, FloatingPortal, FloatingTree, offset, shift, useClick, useDismiss, useFloating, useFloatingNodeId, useInteractions, useRole } from "@floating-ui/react";
 import Divider from "../Divider";
 import TimeSelector from "./TimeSelector";

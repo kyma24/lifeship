@@ -1,52 +1,36 @@
 import { createContext, useContext, useState } from "react";
-import { createBlockAPI, createTaskAPI, deleteItemAPI, getItemByIdAPI, getItemsToDisplayAPI, getTasksByDateRangeAPI, getTasksByDayAPI, toggleCheckedAPI, updateItem, updateTask, useExceptionsQueryAll } from "@/db";
-import { DateString, PartialBlock, PartialTask, RecurrenceException, ScheduleItem } from "@/types";
+import { createTaskAPI, deleteTaskAPI, getTaskByIdAPI, getTasksToDisplayAPI, getTasksByDateRangeAPI, getTasksByDayAPI, toggleCheckedAPI, updateTask, useExceptionsQueryAll } from "@/db";
+import { DateString, PartialTask, RecurrenceException, Task } from "@/types";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useAuth } from "./AuthContext";
 import { todoComparator } from "@/utils/sorting";
 
-interface ItemContextProps {
+interface TaskContextProps {
     error: string | null,
-    //tasks: Task[],
-    rootItems: ScheduleItem[],
+    rootTasks: Task[],
     rootExceptions: RecurrenceException[],
     createTask: (task: PartialTask) => void,
-    createBlock: (block: PartialBlock) => void,
     editTaskAll: (id: string, modTask: PartialTask) => void,
     editTaskOne: (id: string, modTask: PartialTask, effectDate: DateString, occurrenceDate: DateString) => void,
-    editBlock: (id: string, modBlock: PartialBlock) => void,
-    deleteItem: (id: string) => void,
+    deleteTask: (id: string) => void,
     toggleChecked: (id: string, date?: DateString) => void,
-    getItemById: (id: string) => Promise<ScheduleItem | undefined>,
-    getTasksByDay: (day: DateString) => Promise<ScheduleItem[]>,
-    getTasksByDateRange: (startDate: DateString, endDate: DateString) => Promise<ScheduleItem[]>,
+    getTaskById: (id: string) => Promise<Task | undefined>,
+    getTasksByDay: (day: DateString) => Promise<Task[]>,
+    getTasksByDateRange: (startDate: DateString, endDate: DateString) => Promise<Task[]>,
 }
 
-const ItemContext = createContext<ItemContextProps>(null!);
+const TaskContext = createContext<TaskContextProps>(null!);
 
 export const ScheduleItemProvider = ({ children }: React.PropsWithChildren) => {
     const [error, setError] = useState<string | null>(null);
 
     const { userId } = useAuth();
 
-    const rootItems = useLiveQuery(() => (
-        getItemsToDisplayAPI()
+    const rootTasks = useLiveQuery(() => (
+        getTasksToDisplayAPI()
     ), [])?.sort(todoComparator) ?? [];
 
     const rootExceptions = useExceptionsQueryAll() ?? [];
-
-    const itemsAPI = {
-        deleteItem: (id: string): void => {
-            try {
-                deleteItemAPI(id);
-            } catch (err) {
-                if(err instanceof Error) setError(err.message);
-                else setError(err as string);
-            }
-        },
-
-        getItemById: (id: string) => getItemByIdAPI(id)
-    }
 
     const tasksAPI = {
         createTask: (task: PartialTask): void => {
@@ -86,40 +70,30 @@ export const ScheduleItemProvider = ({ children }: React.PropsWithChildren) => {
             }
         },
 
-        getTasksByDay: (day: DateString): Promise<ScheduleItem[]> => getTasksByDayAPI(day),
-
-        getTasksByDateRange: (startDate: DateString, endDate: DateString): Promise<ScheduleItem[]> => getTasksByDateRangeAPI(startDate, endDate),
-    }
-
-    const blocksAPI = {
-        createBlock: (block: PartialBlock): void => {
+        deleteTask: (id: string): void => {
             try {
-                if(!userId) throw new Error("User not found");
-                createBlockAPI(block, userId);
+                deleteTaskAPI(id);
             } catch (err) {
                 if(err instanceof Error) setError(err.message);
                 else setError(err as string);
             }
         },
 
-        editBlock: (id: string, modBlock: PartialBlock): void => {
-            try {
-                updateItem(id, modBlock);
-            } catch (err) {
-                if(err instanceof Error) setError(err.message);
-                else setError(err as string);
-            }
-        },
+        getTaskById: (id: string) => getTaskByIdAPI(id),
+
+        getTasksByDay: (day: DateString): Promise<Task[]> => getTasksByDayAPI(day),
+
+        getTasksByDateRange: (startDate: DateString, endDate: DateString): Promise<Task[]> => getTasksByDateRangeAPI(startDate, endDate),
     }
 
     return (
-        <ItemContext.Provider value={{error, rootItems, rootExceptions, ...itemsAPI, ...tasksAPI, ...blocksAPI}}>
+        <TaskContext.Provider value={{error, rootTasks, rootExceptions, ...tasksAPI}}>
             {children}
-        </ItemContext.Provider>
+        </TaskContext.Provider>
     );
 }
 
-export const useScheduleItems = () => {
-    const context = useContext(ItemContext);
+export const useTasks = () => {
+    const context = useContext(TaskContext);
     return context;
 }

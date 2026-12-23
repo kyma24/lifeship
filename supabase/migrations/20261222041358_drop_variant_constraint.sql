@@ -1,0 +1,1 @@
+alter table tasks drop constraint items_variant_check;

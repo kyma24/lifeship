@@ -1,11 +1,11 @@
 import Bucket from "@/components/buckets/Bucket";
-import CreateItemBlock from "@/components/schedule-items/CreateItemBlock";
-import ItemList from "@/components/schedule-items/ItemList";
-import { useScheduleItems } from "@/context/ScheduleItemContext";
+import { ViewCreateTaskBlock } from "@/components/tasks/CreateTaskBlock";
+import TaskList from "@/components/tasks/TaskList";
+import { useTasks } from "@/context/TaskContext";
 import useCurrentDate from "@/hooks/useCurrentDate";
 import useWeekTasks from "@/hooks/useWeekTasks";
-import { DateString, DayItemBuckets, PartialScheduleItem } from "@/types";
-import { defaultDayItemBuckets, weekdays } from "@/utils/constants";
+import { DateString, DayTaskBuckets, PartialTask } from "@/types";
+import { defaultDayTaskBuckets, weekdays } from "@/utils/constants";
 import { getBackOneWeekStr, getDayComponent, getForwardOneWeekStr, getFullWeekStrs, getMonthComponent, getYearComponent, isValidDateString, toMonthDayFormat, toWeekdayFormat } from "@/utils/dateUtils";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -63,7 +63,7 @@ const PlanView = () => {
                     today={today}
                     displayDate={displayDate}
                     fullWeekDates={fullWeekDates}
-                    fullDaySchedule={fullWeekSchedule[displayDate] ?? defaultDayItemBuckets}
+                    fullDaySchedule={fullWeekSchedule[displayDate] ?? defaultDayTaskBuckets}
                     onChangeDate={handleDisplayDateChange}
                 />
             ) : (
@@ -83,7 +83,7 @@ const DayView = ({ today, displayDate, fullWeekDates, fullDaySchedule, onChangeD
     today: DateString,
     displayDate: DateString,
     fullWeekDates: DateString[],
-    fullDaySchedule: DayItemBuckets,
+    fullDaySchedule: DayTaskBuckets,
     onChangeDate: (date: DateString) => void
 }) => {
     const [isOverdueExpanded, setIsOverdueExpanded] = useState<boolean>(true);
@@ -94,11 +94,10 @@ const DayView = ({ today, displayDate, fullWeekDates, fullDaySchedule, onChangeD
     const [isAnyTimeCreating, setIsAnyTimeCreating] = useState<boolean>(false);
     const [isScheduledCreating, setIsScheduledCreating] = useState<boolean>(false);
 
-    const { createTask, createBlock, toggleChecked } = useScheduleItems();
+    const { createTask, toggleChecked } = useTasks();
 
-    const handleCreateItem = (draftItem: PartialScheduleItem) => {
-        if(draftItem.variant === "task") createTask(draftItem);
-        if(draftItem.variant === "block") createBlock(draftItem);
+    const handleCreateItem = (draftItem: PartialTask) => {
+        createTask(draftItem);
     }
 
     const handleChangeDate = (date: DateString) => {
@@ -129,8 +128,8 @@ const DayView = ({ today, displayDate, fullWeekDates, fullDaySchedule, onChangeD
                         isExpanded={isOverdueExpanded}
                         onExpandToggle={() => setIsOverdueExpanded(!isOverdueExpanded)}
                     >
-                        <ItemList
-                            items={fullDaySchedule.overdue}
+                        <TaskList
+                            tasks={fullDaySchedule.overdue}
                             onCompleteTask={handleToggleChecked} 
                             withDate={true}
                         />
@@ -144,21 +143,21 @@ const DayView = ({ today, displayDate, fullWeekDates, fullDaySchedule, onChangeD
                     className="flex flex-col gap-2"
                 >
                     { (fullDaySchedule.unsorted.length > 0) &&
-                        <ItemList
-                            items={fullDaySchedule.unsorted}
+                        <TaskList
+                            tasks={fullDaySchedule.unsorted}
                             onCompleteTask={handleToggleChecked} 
                             withDate={false}
                         />
                     }
-                    <CreateItemBlock
+                    <ViewCreateTaskBlock
                         date={displayDate}
                         isCreating={isAnyTimeCreating}
                         onToggleCreating={() => {
                             setIsAnyTimeCreating(!isAnyTimeCreating);
                             setIsScheduledCreating(false);
                         }}
-                        onCreateItem={handleCreateItem}
-                        isCondensed={true}
+                        onCreateTask={handleCreateItem}
+                        isSmall={true}
                     />
                 </Bucket>
 
@@ -169,21 +168,21 @@ const DayView = ({ today, displayDate, fullWeekDates, fullDaySchedule, onChangeD
                     className="flex flex-col gap-2"
                 >
                     { (fullDaySchedule.scheduled.length > 0) &&
-                        <ItemList
-                            items={fullDaySchedule.scheduled}
+                        <TaskList
+                            tasks={fullDaySchedule.scheduled}
                             onCompleteTask={handleToggleChecked} 
                             withDate={false}
                         />
                     }
-                    <CreateItemBlock
+                    <ViewCreateTaskBlock
                         date={displayDate}
                         isCreating={isScheduledCreating}
                         onToggleCreating={() => {
                             setIsAnyTimeCreating(false);
                             setIsScheduledCreating(!isScheduledCreating);
                         }}
-                        onCreateItem={handleCreateItem}
-                        isCondensed={true}
+                        onCreateTask={handleCreateItem}
+                        isSmall={true}
                     />
                 </Bucket>
 
@@ -193,8 +192,8 @@ const DayView = ({ today, displayDate, fullWeekDates, fullDaySchedule, onChangeD
                         isExpanded={isCompletedExpanded}
                         onExpandToggle={() => setIsCompletedExpanded(!isCompletedExpanded)}
                     >
-                        <ItemList
-                            items={fullDaySchedule.completed}
+                        <TaskList
+                            tasks={fullDaySchedule.completed}
                             onCompleteTask={handleToggleChecked} 
                             withDate={true}
                         />

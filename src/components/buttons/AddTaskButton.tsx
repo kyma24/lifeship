@@ -1,21 +1,20 @@
 import { useBottomSheet } from "@/context/BottomSheetContext";
-import { useScheduleItems } from "@/context/ScheduleItemContext";
-import { PartialScheduleItem } from "@/types";
-import CreateItemSheet from "../schedule-items/CreateItemSheet";
+import { useTasks } from "@/context/TaskContext";
+import { PartialTask } from "@/types";
+import CreateTaskSheet from "../tasks/CreateTaskSheet";
 
 const AddTaskButton = () => {
     const { openSheet, closeSheet } = useBottomSheet();
-    const { createTask, createBlock } = useScheduleItems();
+    const { createTask } = useTasks();
 
-    const handleCreate = (draft: PartialScheduleItem) => {
+    const handleCreate = (draft: PartialTask) => {
         closeSheet();
-        if(draft.variant === "task") createTask(draft);
-        if(draft.variant === "block") createBlock(draft);
+        createTask(draft);
     }
 
     const handleCreateOpen = () => {
         openSheet(
-            CreateItemSheet,
+            CreateTaskSheet,
             { onCreate: handleCreate }
         );
     };

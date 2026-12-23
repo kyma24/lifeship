@@ -2,8 +2,7 @@ import { Tables } from "./database.types";
 import { DateString, DoInfo, ISOString } from "./date";
 
 
-export interface ItemOverrides {
-    // variant: "task" | "block";
+export interface TaskOverrides {
     // name: string;
     description?: string;
     parentId?: string;
@@ -38,7 +37,7 @@ export interface RecurrenceException {
     occurrenceIndex: number;
     variant: "modified" | "deleted";
     // add recurrence/multiple dates sometime
-    overrides: ItemOverrides;
+    overrides: TaskOverrides;
 
     deletedAt: ISOString | null;
     updatedAt: ISOString;

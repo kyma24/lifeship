@@ -1,126 +1,12 @@
 import { useState } from 'react'
 import DatePicker from '@/components/doInfo/DatePicker';
 import { ArrowUp, Repeat, RepeatOff, Tags } from 'lucide-react';
-import { DateString, DoInfo, PartialBlock, PartialScheduleItem, PartialTask, RecurrenceRule } from '@/types';
-import Divider from '@/components/Divider';
-import { defaultTask, defaultBlock } from '@/utils/constants';
+import { DateString, DoInfo, PartialTask, RecurrenceRule } from '@/types';
+import { defaultTask } from '@/utils/constants';
 import { getBaseDoInfo } from '@/utils/dateUtils';
 
-const CreateItemSheet = ({ onCreate }: {
-    onCreate: (draft: PartialScheduleItem) => void,
-}) => {
-  const [variant, setVariant] = useState<string>("");
-
-  const renderContent = (curVariant: string) => {
-    switch (curVariant) {
-      case "task":
-        return <CreateTaskDisplay onCreate={onCreate} />;
-      case "block":
-        return <CreateBlockDisplay onCreate={onCreate} />;
-      default:
-        return <ChooseVariantDisplay onClickVariant={handleClickVariant} />;
-    }
-  }
-
-  const handleClickVariant = (curVariant: string) => {
-    setVariant(curVariant);
-  }
-  
-  return renderContent(variant);
-}
-
-const ChooseVariantDisplay = ({ onClickVariant }: {
-  onClickVariant: (s: string) => void,
-}) => {
-  return (
-    <>
-      <div className="text-xl font-bold">
-        Add...
-      </div>
-
-      <div className="flex flex-col w-full justify-center">
-        <button
-          className="flex flex-row h-15 py-3 gap-3 items-center"
-          onClick={() => onClickVariant("task")}
-        >
-          <div className={`
-              h-full aspect-square rounded-full transition duration-300 
-              bg-gray-300
-          `} />
-          <p className="text-lg font-semibold">Task</p>
-        </button>
-
-        <Divider color="gray-800" />
-
-        <button
-          className="flex flex-row h-15 py-3 gap-3 items-center"
-          onClick={() => onClickVariant("block")}
-        >
-          <div className={`
-              h-full aspect-square rounded-full transition duration-300 
-              bg-gray-300
-          `} />
-          <p className="text-lg font-semibold">Block</p>
-        </button>
-      </div>
-    </>
-  );
-};
-
-const CreateBlockDisplay = ({ onCreate }: {
-  onCreate: (draft: PartialScheduleItem) => void,
-}) => {
-  const [draftBlock, setDraftBlock] = useState<PartialBlock>(defaultBlock);
-
-  const handleSubmit = () => {
-    const trimmedName = draftBlock.name?.trim();
-    if(trimmedName === "") return;
-    onCreate({...draftBlock, name: trimmedName});
-    setDraftBlock(defaultBlock);
-  }
-
-  const draftIsValid = (draft: PartialBlock) => {
-    return draft.name?.trim() !== "";
-  }
-
-  return (
-    <>
-      <div className="flex flex-col gap-1">
-            <input
-              value={draftBlock.name}
-              onChange={e => setDraftBlock({...draftBlock, name: e.target.value})}
-              placeholder="block name"
-              className={`outline-none text-3xl ${(draftBlock.name !== "") ? "text-[#f3f4f6]" : ""}`}
-            />
-            
-            <textarea
-              value={draftBlock.description}
-              onChange={e => setDraftBlock({...draftBlock, description: e.target.value})}
-              placeholder="description"
-              className={`resize-none outline-none text-xl ${(draftBlock.name !== "") ? "text-[#f3f4f6]" : ""}`}
-            />
-      </div>
-
-      <button
-        className={`flex justify-center items-center h-10 ml-auto 
-          aspect-square rounded-full 
-          transition-colors duration-300 ease-in-out
-          ${draftIsValid(draftBlock) ?
-              "bg-amber-100 text-amber-900"
-            :
-              "bg-gray-500 border border-gray-800"
-            }`
-          }
-        onClick={handleSubmit}
-      > 
-        <ArrowUp className="size-6" strokeWidth={2} />
-      </button>
-    </>
-  );
-};
-
-const CreateTaskDisplay = ({ onCreate }: {
-  onCreate: (draft: PartialScheduleItem) => void,
+const CreateTaskSheet = ({ onCreate }: {
+  onCreate: (draft: PartialTask) => void,
 }) => {
   const [draftTask, setDraftTask] = useState<PartialTask>(defaultTask);
 
@@ -284,4 +170,4 @@ const CreateTaskDisplay = ({ onCreate }: {
   );
 };
 
-export default CreateItemSheet
+export default CreateTaskSheet

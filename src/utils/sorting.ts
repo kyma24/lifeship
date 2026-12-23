@@ -1,4 +1,4 @@
-import { ScheduleItem } from "@/types";
+import { Task } from "@/types";
 import { getNumberTOD } from "./dateUtils";
 
 type Comparator<T> = (a: T, b: T) => number;
@@ -13,14 +13,14 @@ function chainComparators<T>(...comparators: Comparator<T>[]): Comparator<T> {
     };
 }
 
-const byChildOrder: Comparator<ScheduleItem> = (a,b) => a.childOrder - b.childOrder;
+const byChildOrder: Comparator<Task> = (a,b) => a.childOrder - b.childOrder;
 
-const byDoDate: Comparator<ScheduleItem> = (a,b) => {
+const byDoDate: Comparator<Task> = (a,b) => {
     if(!a.doInfo || !b.doInfo) return Number(!b.doInfo) - Number(!a.doInfo);
     return a.doInfo.date.localeCompare(b.doInfo.date);
 };
 
-const byTimePeriod: Comparator<ScheduleItem> = (a,b) => {
+const byTimePeriod: Comparator<Task> = (a,b) => {
     if(!a.doInfo?.timePeriod || !b.doInfo?.timePeriod) return Number(!b.doInfo?.timePeriod) - Number(!a.doInfo?.timePeriod);
 
     const aTP = a.doInfo.timePeriod;
@@ -36,10 +36,7 @@ const byTimePeriod: Comparator<ScheduleItem> = (a,b) => {
     return ((aTP.type === "tod") ? -1 : 1);
 };
 
-// variant & checked
-const byCheckedStatus: Comparator<ScheduleItem> = (a,b) => {
-    if(!(a.variant === "task") || !(b.variant === "task"))
-        return Number(!(a.variant === "task")) - Number(!(b.variant === "task"));
+const byCheckedStatus: Comparator<Task> = (a,b) => {
     return Number(a.checked) - Number(b.checked);
 };
 

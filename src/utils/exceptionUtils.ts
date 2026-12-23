@@ -1,7 +1,7 @@
-import { DateString, ISOString, ItemOverrides, PartialScheduleItem, PartialTask, RecurrenceException, RemoteException, ScheduleItem, Task } from "@/types";
+import { DateString, ISOString, TaskOverrides, PartialTask, RecurrenceException, RemoteException, Task } from "@/types";
 import { Json } from "@/types/database.types";
 import { RRule, rrulestr } from "rrule";
-import { getBaseDoInfo, getEndOfDay, getRRuleDtStart, getStartOfDay, isDoInfoEqual, toDateStr, toNativeDate } from "./dateUtils";
+import { getBaseDoInfo, getEndOfDay, getRRuleDtStart, getStartOfDay, toDateStr, toNativeDate } from "./dateUtils";
 import { nanoid } from "nanoid";
 import { isEqual } from "lodash";
 
@@ -15,38 +15,37 @@ export const getOverrides = (
     for(const prop of Object.keys(taskUpdates)) {
         // adjust later? diff equality depending on individual props
         if(isEqual(
-            taskUpdates[prop as keyof PartialScheduleItem],
-            task[prop as keyof ScheduleItem]
+            taskUpdates[prop as keyof PartialTask],
+            task[prop as keyof Task]
         )) continue;
 
-        overrides[prop as keyof ItemOverrides]=(taskUpdates as Record<string, unknown>)[prop];
+        overrides[prop as keyof TaskOverrides]=(taskUpdates as Record<string, unknown>)[prop];
     }
 
     return overrides;
 }
 
-export const mergeItemWithException = (
-    item: ScheduleItem,
+export const mergeTaskWithException = (
+    task: Task,
     exception: RecurrenceException
-): ScheduleItem | null => {
-    if(item.variant !== "task") return item;
-
+): Task | null => {
+    // if modified
     if(exception.variant === "modified")
         return {
-            ...item, 
+            ...task, 
             ...exception.overrides, 
-            doInfo: (item.doInfo)
-                ? {...item.doInfo, date: exception.occurrenceDate }
+            doInfo: (task.doInfo)
+                ? {...task.doInfo, date: exception.occurrenceDate }
                 : {...getBaseDoInfo(), date: exception.occurrenceDate },
             exceptionId: exception.id,
         };
     
-    // handle variant === "deleted"
+    // if deleted
     return null;
 };
 
-export const mergeItemsWithExceptions = (
-    items: ScheduleItem[], 
+export const mergeTasksWithExceptions = (
+    tasks: Task[], 
     exceptions: RecurrenceException[], 
     startDate: DateString, 
     endDate: DateString,
@@ -77,36 +76,37 @@ export const mergeItemsWithExceptions = (
     const displayTasks: Task[] = [];
     const countTaskOnDate = new Map<DateString,number>();
 
-    // go through all items:
-    for(const item of items) {
-        const curDate = item.doInfo?.date;
-        if((item.variant !== "task") || !curDate || item.deletedAt) continue;
+    // go through all tasks:
+    for(const task of tasks) {
+        const curDate = task.doInfo?.date;
+        if(!curDate || task.deletedAt) continue;
 
         // deal with no recurrence
-        if(!item.doInfo?.recurrence?.rrule) {
+        if(!task.doInfo?.recurrence?.rrule) {
             // (theoretically don't need this) has exception in range?
-            const exc = exceptionsByTaskId[item.id] ?? [];
+            const exc = exceptionsByTaskId[task.id] ?? [];
             if(exc.length>0) {
                 const overrides = exc[0]?.overrides ?? {};
-                displayTasks.push({...item, ...overrides, exceptionId: ""});
+                displayTasks.push({...task, ...overrides, exceptionId: ""});
             }
             // account for overdue
             else if((startDate === today) && (curDate < today)) {
-                displayTasks.push({...item, exceptionId: ""});
+                displayTasks.push({...task, exceptionId: ""});
             }
             // account for normal task within range
             else if ((curDate >= startDate) && (curDate <= endDate)) {
-                displayTasks.push({...item, exceptionId: ""});
+                displayTasks.push({...task, exceptionId: ""});
             }
             continue;
         }
 
         // with recurrence
-        if(exceptionsByTaskId[item.id]) {
+        if(exceptionsByTaskId[task.id]) {
             countTaskOnDate.clear();
 
-            // go thru all exceptions with taskId=item.id (should only be one modified, others are deleted):
-            for(const exc of exceptionsByTaskId[item.id] ?? []) {
+            // go thru all exceptions with taskId=task.id 
+            // (should only be one modified, others are deleted):
+            for(const exc of exceptionsByTaskId[task.id] ?? []) {
                 // omit if exc is a deletion
                 if(exc.variant === "deleted") {
                     countTaskOnDate.set(exc.effectDate, -1);
@@ -118,9 +118,9 @@ export const mergeItemsWithExceptions = (
                 // if modifying without date
                 if(!newDate) {
                     const newTask: Task = {
-                        ...item, 
+                        ...task, 
                         ...exc.overrides, 
-                        doInfo: {...item.doInfo, date: exc.effectDate},
+                        doInfo: {...task.doInfo, date: exc.effectDate},
                         exceptionId: exc.id
                     };
                     displayTasks.push(newTask);
@@ -137,7 +137,7 @@ export const mergeItemsWithExceptions = (
                 }
                 // if in range: merge overrides with taskId, exceptionId=exception.id
                 else {
-                    const newTask: Task = {...item, ...exc.overrides, exceptionId: exc.id};
+                    const newTask: Task = {...task, ...exc.overrides, exceptionId: exc.id};
                     displayTasks.push(newTask);
 
                     // mark exception.effectDate & newDate as "visited" (-1: removed, 0: untouched, 1: replaced)
@@ -149,13 +149,13 @@ export const mergeItemsWithExceptions = (
         }
         
         // guard against invalid date with recurrence
-        const validDtStart = getRRuleDtStart(item.doInfo.date, item.doInfo.recurrence.rrule);
+        const validDtStart = getRRuleDtStart(task.doInfo.date, task.doInfo.recurrence.rrule);
         const nativeDtStart = (validDtStart) ? toNativeDate(validDtStart) : null;
-        const rruleObj = rrulestr(item.doInfo.recurrence.rrule, {
+        const rruleObj = rrulestr(task.doInfo.recurrence.rrule, {
             dtstart: nativeDtStart,
         }) as RRule;
         
-        // occDates -> all occurrences of item in range
+        // occDates -> all dates that task occurs on in range
         const occDates: DateString[] = rruleObj
             .between(
                 getStartOfDay(toNativeDate(startDate)), 
@@ -167,8 +167,8 @@ export const mergeItemsWithExceptions = (
         // for each non-"visited" in occDates: add base task to return, no exceptions found
         for(const date of occDates) {
             if((countTaskOnDate.get(date) === 0) || (!countTaskOnDate.has(date))) {
-                displayTasks.push({...item, 
-                    doInfo: {...item.doInfo, date},
+                displayTasks.push({...task, 
+                    doInfo: {...task.doInfo, date},
                     exceptionId: nanoid() // FIX: MAKE SECURE LATER? (nanoid)
                 });
             }
@@ -179,15 +179,15 @@ export const mergeItemsWithExceptions = (
 }
 
 // dealing w/ remote exceptions
-const serializeOverrides = (overrides: ItemOverrides | null): Json => {
+const serializeOverrides = (overrides: TaskOverrides | null): Json => {
     return overrides as Json;
 }
 
-const deserializeOverrides = (json: Json | null): ItemOverrides => {
+const deserializeOverrides = (json: Json | null): TaskOverrides => {
     if(!json || typeof json !== "object" || Array.isArray(json)) return {};
     const overrides: Record<string,unknown> = {};
     for(const key of Object.keys(json)) {
-        overrides[key as keyof ItemOverrides] = (json as Record<string,unknown>)[key];
+        overrides[key as keyof TaskOverrides] = (json as Record<string,unknown>)[key];
     }
     return overrides;
 }
@@ -230,40 +230,3 @@ export const toLocalExceptionShape = (remoteEx: RemoteException): RecurrenceExce
         dirty: false
     };
 }
-
-
-/*// UNUSED
-export const diffItemsToException = (
-    item: ScheduleItem,
-    modItem: PartialTask,
-    variant: "modified" | "deleted" = "modified",
-): PartialException => {
-    if(item.variant !== "task") return {};
-    if(!item.doInfo || !item.doInfo.recurrence) return {};
-
-    // construct overrides
-    let overrides: ItemOverrides = {};
-
-    if(item.description !== modItem.description) overrides = {...overrides, description: modItem.description};
-    if(JSON.stringify(item.tags) !== JSON.stringify(modItem.tags)) overrides = {...overrides, tags: modItem.tags};
-    if(!isDoInfoEqual(item.doInfo ?? null, modItem.doInfo ?? null)) overrides = {...overrides, doInfo: modItem.doInfo};
-    if(item.color !== modItem.color) overrides = {...overrides, color: modItem.color};
-    if(item.icon !== modItem.icon) overrides = {...overrides, icon: modItem.icon};
-    if(item.checked !== modItem.checked) overrides = {...overrides,
-        checked: modItem.checked,
-        checkedAt: modItem.checkedAt
-    };
-
-    // add known properties into partial
-    const newException: PartialException = {
-        itemId: item.id,
-        effectDate: item.doInfo.date,
-        // what happens when user selects no date?
-        occurrenceDate: modItem.doInfo?.date!,
-        // CHANGE LATER WHEN DEALING WITH DELETED
-        variant: "modified",
-        overrides: overrides
-    };
-
-    return newException;
-}*/

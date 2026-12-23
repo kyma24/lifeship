@@ -1,17 +1,16 @@
-import { useScheduleItems } from '@/context/ScheduleItemContext';
-import ItemList from '@/components/schedule-items/ItemList';
-import CreateItemBlock from '@/components/schedule-items/CreateItemBlock';
+import { useTasks } from '@/context/TaskContext';
+import TaskList from '@/components/tasks/TaskList';
 import { useState } from 'react';
-import { PartialScheduleItem } from '@/types';
+import { PartialTask } from '@/types';
+import { ViewCreateTaskBlock } from '@/components/tasks/CreateTaskBlock';
 
 const TodoView = () => {
   const [isCreating, setIsCreating] = useState<boolean>(false);
 
-  const { rootItems, createTask, createBlock, toggleChecked } = useScheduleItems();
+  const { rootTasks, createTask, toggleChecked } = useTasks();
 
-  const handleCreateItem = (draftItem: PartialScheduleItem) => {
-    if(draftItem.variant==="task") createTask(draftItem);
-    if(draftItem.variant==="block") createBlock(draftItem);
+  const handleCreateTask = (draftTask: PartialTask) => {
+    createTask(draftTask);
   }
 
   return (
@@ -23,16 +22,16 @@ const TodoView = () => {
         </div>
       </div>
       <div className="flex flex-col w-full max-w-3xl overflow-y-auto p-3 gap-3">
-        <ItemList
-            items={rootItems}
+        <TaskList
+            tasks={rootTasks}
             onCompleteTask={toggleChecked} 
             withDate={true}
           />
-        <CreateItemBlock 
+        <ViewCreateTaskBlock 
           isCreating={isCreating}
           onToggleCreating={() => setIsCreating(!isCreating)}
-          onCreateItem={handleCreateItem}
-          isCondensed={true}
+          onCreateTask={handleCreateTask}
+          isSmall={true}
         />
         </div>
     </div>
