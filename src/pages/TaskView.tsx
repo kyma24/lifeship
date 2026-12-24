@@ -229,8 +229,6 @@ const TaskView = () => {
 
     // loading buffer
     if(loading) return (<div>loading...</div>);
-
-    console.log(exception);
     
     return (
         <div className="w-full flex flex-col items-center p-3 gap-3 overflow-x-hidden overflow-y-scroll">

@@ -99,7 +99,13 @@ export default function RecurrenceSelector({ recurrence, onChange }: {
                 </div>
 
                 { recurrence?.rrule && (
-                    <button className="p-1">
+                    <button 
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onChange(null);
+                        }}
+                        className="p-1"
+                    >
                         <X
                             strokeWidth={2}
                             className="size-4"
