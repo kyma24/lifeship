@@ -26,7 +26,14 @@ export default function CustomRecurSheet({ curRRule, onSubmit, onClose }: {
         setEveryXWeeks(Math.max(1,everyXWeeks-1));
     };
 
+    const isValidByDayArr = (arr: boolean[]) => {
+        let works = false;
+        for(const st of arr) works = (works || st);
+        return works;
+    };
+
     const handleSubmit = () => {
+        if(!isValidByDayArr(byDayArr)) return;
         onSubmit(byDayArr, everyXWeeks);
         onClose();
     };
