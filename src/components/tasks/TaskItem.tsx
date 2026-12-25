@@ -7,7 +7,7 @@ import { Task } from "@/types";
 import { Workflow } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import TaskDoDateDisplay from "./TaskDoDateDisplay";
+import DoDateDisplay from "../doInfo/DoDateDisplay";
 
 const TaskItem = ({ task, onComplete, withDate, isSubtask }: {
     task: Task,
@@ -70,7 +70,7 @@ const TaskItem = ({ task, onComplete, withDate, isSubtask }: {
                         }
                         
                         { task.doInfo && 
-                            <TaskDoDateDisplay 
+                            <DoDateDisplay 
                                 doInfo={task.doInfo}
                                 withDate={withDate}
                             />

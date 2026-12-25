@@ -1,6 +1,6 @@
 import { DateString, DoInfo, RecurrenceRule, TimePeriod } from "@/types";
 import { useState } from "react";
-import TaskDoDateDisplay from "../tasks/TaskDoDateDisplay";
+import DoDateDisplay from "./DoDateDisplay";
 import { autoUpdate, flip, FloatingNode, FloatingPortal, FloatingTree, offset, shift, useClick, useDismiss, useFloating, useFloatingNodeId, useInteractions, useRole } from "@floating-ui/react";
 import Divider from "../Divider";
 import TimeSelector from "./TimeSelector";
@@ -139,7 +139,7 @@ const DatePicker = ({doInfo, onDateChange, onTimeChange, onRecurrenceChange}: {
                     { !doInfo
                         ? "none" 
                         : (
-                            <TaskDoDateDisplay
+                            <DoDateDisplay
                                 doInfo={doInfo}
                                 withDate={true}
                             />
@@ -160,7 +160,7 @@ const DatePicker = ({doInfo, onDateChange, onTimeChange, onRecurrenceChange}: {
                                 { !doInfo
                                     ? "select a date" 
                                     : (
-                                        <TaskDoDateDisplay
+                                        <DoDateDisplay
                                             doInfo={doInfo}
                                             withDate={true}
                                         />

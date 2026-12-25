@@ -2,7 +2,7 @@ import { DoInfo } from "@/types";
 import { addDurationTPFormatted, formatDateString, formatTimePeriod } from "@/utils/dateUtils";
 import { Repeat } from "lucide-react";
 
-const TaskDoDateDisplay = ({doInfo, withDate}: {
+const DoDateDisplay = ({doInfo, withDate}: {
     doInfo: DoInfo, 
     withDate: boolean
 }) => {
@@ -30,7 +30,9 @@ const TaskDoDateDisplay = ({doInfo, withDate}: {
         );
     }
     
-    return ((duration ?? 0) > 0) && (<p>{duration}m</p>);
+    return ((duration ?? 0) > 0)
+        ? (<p>{duration}m</p>)
+        : (<p>No date</p>);
 };
 
-export default TaskDoDateDisplay;
+export default DoDateDisplay;
