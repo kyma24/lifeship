@@ -13,6 +13,7 @@ import { CreateTaskBlock } from '@/components/tasks/CreateTaskBlock';
 import { getBaseDoInfo, isValidDateString, nowISO, taskWillOccurOn } from '@/utils/dateUtils';
 import { mergeTaskWithException } from '@/utils/exceptionUtils';
 import MenuButton from '@/components/buttons/MenuButton';
+import { assert } from '@/utils/program/contracts';
 
 const TaskView = () => {
     const [modTask, setModTask] = useState<PartialTask>(null!);
@@ -192,12 +193,12 @@ const TaskView = () => {
         // feat: add date if none
         if(!task.doInfo) return;
 
+        assert((newRecurrence === null) || (newDate !== null), "new recurrence without new date"); 
+
         const taskUpdates: PartialTask = { doInfo:
-            (newDate)
-                ? { ...task.doInfo, 
-                    date: newDate,
-                    recurrence: newRecurrence }
-                : null
+            { ...task.doInfo, 
+                date: newDate ?? task.doInfo.date,
+                recurrence: newRecurrence }
         };
         setModTask({...modTask, ...taskUpdates});
         // for auto-registering changes
