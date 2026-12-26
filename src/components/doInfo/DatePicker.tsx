@@ -88,7 +88,7 @@ const DatePicker = ({doInfo, onDateChange, onTimeChange, onRecurrenceChange}: {
             ? { rrule }
             : null;
         const newDate: DateString | null = (rrule)
-            ? getRRuleDtStart(getTodayString(), rrule)
+            ? getRRuleDtStart(doInfo?.date ?? getTodayString(), rrule)
             : null;
         onRecurrenceChange(newRecurrence, newDate);
     }

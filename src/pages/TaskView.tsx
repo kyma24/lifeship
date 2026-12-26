@@ -166,8 +166,8 @@ const TaskView = () => {
         setModTask({...modTask, ...taskUpdates});
         // for auto-registering changes
         handleSubmitSingle(taskUpdates);
-        // redirect in case current date gets invalidated
-        validDateRedirect(newDate);
+        // redirect in case current date gets invalidated (if recurring)
+       if(isRecurring) validDateRedirect(newDate);
     }
 
     const handleTimeChange = (newTime: Partial<DoInfo> | null) => {
