@@ -301,9 +301,19 @@ const isValidTimeOfDay = (str: string): boolean => {
     return (str==="morning") || (str==="afternoon") || (str==="evening");
 };
 
-const isValidRecurrence = (rrule: RecurrenceRule): boolean => {
-    // TODO: write to check structure
-    return true;
+export const isValidRecurrence = (rrule: RecurrenceRule): boolean => {
+    // todo: add check for enddate once implemented into frontend
+    return isValidRRule(rrule.rrule);
+}
+
+const isValidRRule = (rrule: string): boolean => {
+    if(!rrule.trim()) return false;
+    try {
+        rrulestr(rrule);
+        return true;
+    } catch {
+        return false;
+    }
 }
 // #endregion
 

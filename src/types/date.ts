@@ -7,7 +7,7 @@ export interface DoInfo {
 }
 
 export interface RecurrenceRule {
-    rrule: string | "FREQ=DAILY";
+    rrule: string;
     endDate?: string;
 }
 

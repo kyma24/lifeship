@@ -6,9 +6,10 @@ import Divider from "../Divider";
 import TimeSelector from "./TimeSelector";
 import RecurrenceSelector from "./RecurrenceSelector";
 import ScheduleSuggestList from "./ScheduleSuggestList";
-import { getNextOccurrence, getRRuleDtStart, getTodayString, getTomorrowString } from "@/utils/dateUtils";
+import { getNextOccurrence, getRRuleDtStart, getTodayString, getTomorrowString, isValidRecurrence } from "@/utils/dateUtils";
 import { useBottomSheet } from "@/context/BottomSheetContext";
 import CustomDateSheet from "./CustomDateSheet";
+import { assert } from "@/utils/program/contracts";
 
 const DatePicker = ({doInfo, onDateChange, onTimeChange, onRecurrenceChange}: {
     doInfo: DoInfo | null,
@@ -90,6 +91,7 @@ const DatePicker = ({doInfo, onDateChange, onTimeChange, onRecurrenceChange}: {
         const newDate: DateString | null = (rrule)
             ? getRRuleDtStart(doInfo?.date ?? getTodayString(), rrule)
             : null;
+        if(newRecurrence) assert(isValidRecurrence(newRecurrence), "Invalid recurrence");
         onRecurrenceChange(newRecurrence, newDate);
     }
 
