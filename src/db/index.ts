@@ -35,7 +35,7 @@ export const db = new AppDatabase();
 
 // local
 
-export const createTaskAPI = async (task: PartialTask, userId: string) => {
+export const createTask = async (task: PartialTask, userId: string) => {
     const id: string = nanoid();
     const validTask: Task = createTaskFromDraft(id, {...task, userId});
     await db.tasks.add({...validTask,
@@ -170,7 +170,7 @@ const getDescendantIds = async (rootId: string) => {
     return descendants;
 }
 
-export const deleteTaskAPI = async (id: string) => {
+export const deleteTask = async (id: string) => {
     const toDeleteIds = await getDescendantIds(id);
     await db.tasks
         .where("id")
@@ -253,7 +253,7 @@ const deleteException = async (id: string) => {
     });
 }
 
-const deleteAllExceptionsOfTaskAPI = async (taskId: string) => {
+const deleteAllExceptionsOfTask = async (taskId: string) => {
     const toDeleteIds = (await db.exceptions
         .where("itemId")
         .equals(taskId)
@@ -293,7 +293,7 @@ const toggleCheckedEx = async (taskId: string, date: DateString) => {
     }
 }
 
-export const toggleCheckedAPI = async (id: string, date?: DateString) => {
+export const toggleChecked = async (id: string, date?: DateString) => {
     const task = await db.tasks.get(id);
     if(!task) throw new Error(`Task ${id} not found`);
 
@@ -325,7 +325,7 @@ export const useExceptionsQueryAll = (): RecurrenceException[] =>
         return exceptions;
     }, []) ?? [];
 
-export const getTaskByIdAPI = async (id: string): Promise<Task | undefined> => {
+export const getTaskById = async (id: string): Promise<Task | undefined> => {
     try {
         const rawBaseTask = db.tasks.get(id);
         return rawBaseTask;
@@ -334,7 +334,7 @@ export const getTaskByIdAPI = async (id: string): Promise<Task | undefined> => {
     }
 }
 
-export const getTasksByDayAPI = async (today: DateString): Promise<Task[]> => {
+export const getTasksByDay = async (today: DateString): Promise<Task[]> => {
     try {
         const rawBaseTasks= await db.tasks
             .where("[doInfo.date+deletedAt]")
@@ -347,7 +347,7 @@ export const getTasksByDayAPI = async (today: DateString): Promise<Task[]> => {
 };
 
 // NOT IN USE
-export const getTasksBeforeDateAPI = async (endDate: DateString): Promise<Task[]> => {
+export const getTasksBeforeDate = async (endDate: DateString): Promise<Task[]> => {
     try {
         const rawBaseTasks= await db.tasks
             .where("doInfo.date")
@@ -361,7 +361,7 @@ export const getTasksBeforeDateAPI = async (endDate: DateString): Promise<Task[]
 }
 
 // NOT IN USE
-export const getTasksByDateRangeAPI = async (startDate: DateString, endDate: DateString): Promise<Task[]> => {
+export const getTasksByDateRange = async (startDate: DateString, endDate: DateString): Promise<Task[]> => {
     try {
         return await db.tasks
             .where("doInfo.date")
@@ -372,7 +372,7 @@ export const getTasksByDateRangeAPI = async (startDate: DateString, endDate: Dat
     }
 };
 
-export const getTasksByParentIdAPI = async (parentId: string): Promise<Task[]> => {
+export const getTasksByParentId = async (parentId: string): Promise<Task[]> => {
     try {
         const rawBaseTasks = await db.tasks
             .where("[parentId+deletedAt]")
@@ -384,7 +384,7 @@ export const getTasksByParentIdAPI = async (parentId: string): Promise<Task[]> =
     }
 };
 
-export const getTasksToDisplayAPI = async (): Promise<Task[]> => {
+export const getTasksToDisplay = async (): Promise<Task[]> => {
     try {
         const rawBaseTasks = await db.tasks  
             .where("[parentId+deletedAt]")
@@ -396,7 +396,7 @@ export const getTasksToDisplayAPI = async (): Promise<Task[]> => {
     }
 }
 
-export const getSubtaskCheckedCountAPI = (parentId: string) => (
+export const getSubtaskCheckedCount = (parentId: string) => (
     db.tasks
     .where("[parentId+deletedAt]")
     .equals([parentId,""])
@@ -405,7 +405,7 @@ export const getSubtaskCheckedCountAPI = (parentId: string) => (
 );
 
 // runs on new day
-export const processCheckedAPI = async (today: DateString) => {
+export const processChecked = async (today: DateString) => {
     const checkedTasks = await db.tasks.filter(task => (task.checked || false)).toArray();
     const checkedExceptions = await db.exceptions.filter(ex => (ex.overrides?.checked || false)).toArray();
 
@@ -422,10 +422,10 @@ export const processCheckedAPI = async (today: DateString) => {
         if(task.parentId) continue;
 
         // tombstone task
-        await deleteTaskAPI(task.id);
+        await deleteTask(task.id);
 
         // tombstone all exceptions connected to task
-        await deleteAllExceptionsOfTaskAPI(task.id);
+        await deleteAllExceptionsOfTask(task.id);
     }
 
     // process checked exceptions
@@ -447,7 +447,7 @@ export const processCheckedAPI = async (today: DateString) => {
         
         // no recurrence: soft delete
         if(!task.doInfo?.recurrence?.rrule) {
-            deleteTaskAPI(task.id);
+            deleteTask(task.id);
             return;
         }
 
@@ -457,7 +457,7 @@ export const processCheckedAPI = async (today: DateString) => {
 }
 
 // remote
-export const pushChangesAPI = async () => {
+export const pushChanges = async () => {
     const userId = await getCurrentUserId();
 
     // tasks
@@ -497,7 +497,7 @@ export const pushChangesAPI = async () => {
     }
 }
 
-export const pullChangesAPI = async (lastSyncedAt: string) => {
+export const pullChanges = async (lastSyncedAt: string) => {
     const userId = await getCurrentUserId();
 
     // tasks
@@ -543,7 +543,7 @@ export const pullChangesAPI = async (lastSyncedAt: string) => {
     }
 }
 
-export const hardPullAPI = async () => {
+export const hardPull = async () => {
     const userId = await getCurrentUserId();
 
     // tasks

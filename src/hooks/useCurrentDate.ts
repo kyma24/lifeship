@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toDateStr } from "../utils/dateUtils";
 import { DateString } from "@/types";
-import { processCheckedAPI } from "@/db";
+import { processChecked } from "@/db";
 
 function useCurrentDate(): DateString {
     const [today, setToday] = useState<DateString>(toDateStr(new Date(), ""));
@@ -24,7 +24,7 @@ function useCurrentDate(): DateString {
     }, []);
 
     useEffect(() => {
-        processCheckedAPI(today);
+        processChecked(today);
     }, [today]);
 
     return today;

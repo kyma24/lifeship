@@ -1,8 +1,8 @@
-import { hardPullAPI } from "@/db";
+import { hardPull } from "@/db";
 
 const HardSyncButton = () => {
     const handleSync = async () => {
-        await hardPullAPI();
+        await hardPull();
     }
 
     return (

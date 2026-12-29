@@ -1,10 +1,10 @@
-import { getTasksByDayAPI } from "@/db";
+import { getTasksByDay } from "@/db";
 import { DateString } from "@/types";
 import { useLiveQuery } from "dexie-react-hooks";
 
 const useDayTasks = (date: DateString) => {
     const dayTasks = useLiveQuery(async () => {
-            const tasksWithSubtasks = await getTasksByDayAPI(date);
+            const tasksWithSubtasks = await getTasksByDay(date);
             const dayIds = new Set<string>(tasksWithSubtasks.map(task => task.id));
             return tasksWithSubtasks.filter(task => {
                 if(task.id === "") return true;

@@ -1,4 +1,4 @@
-import { db, pullChangesAPI, pushChangesAPI } from "@/db"
+import { db, pullChanges, pushChanges } from "@/db"
 import { nowISO } from "../dateUtils";
 
 export const getLastSyncedAt = async (): Promise<string> => {
@@ -12,8 +12,8 @@ export const setLastSyncedAt = async (timestamp: string) => {
 
 const sync = async () => {
     const lastSyncedAt = await getLastSyncedAt();
-    await pushChangesAPI();
-    await pullChangesAPI(lastSyncedAt);
+    await pushChanges();
+    await pullChanges(lastSyncedAt);
     await setLastSyncedAt(nowISO());
 }
 

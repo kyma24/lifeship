@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from "react";
-import { createTaskAPI, deleteTaskAPI, getTaskByIdAPI, getTasksToDisplayAPI, getTasksByDateRangeAPI, getTasksByDayAPI, toggleCheckedAPI, updateTask, useExceptionsQueryAll } from "@/db";
+import * as taskDb from "@/db";
 import { DateString, PartialTask, RecurrenceException, Task } from "@/types";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useAuth } from "./AuthContext";
@@ -14,9 +14,6 @@ interface TaskContextProps {
     editTaskOne: (id: string, modTask: PartialTask, effectDate: DateString, occurrenceDate: DateString) => void,
     deleteTask: (id: string) => void,
     toggleChecked: (id: string, date?: DateString) => void,
-    getTaskById: (id: string) => Promise<Task | undefined>,
-    getTasksByDay: (day: DateString) => Promise<Task[]>,
-    getTasksByDateRange: (startDate: DateString, endDate: DateString) => Promise<Task[]>,
 }
 
 const TaskContext = createContext<TaskContextProps>(null!);
@@ -27,16 +24,16 @@ export const ScheduleItemProvider = ({ children }: React.PropsWithChildren) => {
     const { userId } = useAuth();
 
     const rootTasks = useLiveQuery(() => (
-        getTasksToDisplayAPI()
+        taskDb.getTasksToDisplay()
     ), [])?.sort(todoComparator) ?? [];
 
-    const rootExceptions = useExceptionsQueryAll() ?? [];
+    const rootExceptions = taskDb.useExceptionsQueryAll() ?? [];
 
-    const tasksAPI = {
+    const taskOps = {
         createTask: (task: PartialTask): void => {
             try {
                 if(!userId) throw new Error("User not found");
-                createTaskAPI(task, userId);
+                taskDb.createTask(task, userId);
             } catch (err) {
                 if(err instanceof Error) setError(err.message);
                 else setError(err as string);
@@ -45,7 +42,7 @@ export const ScheduleItemProvider = ({ children }: React.PropsWithChildren) => {
 
         editTaskAll: (id: string, modTask: PartialTask): void => {
             try {
-                updateTask(id, modTask);
+                taskDb.updateTask(id, modTask);
             } catch (err) {
                 if(err instanceof Error) setError(err.message);
                 else setError(err as string);
@@ -54,7 +51,7 @@ export const ScheduleItemProvider = ({ children }: React.PropsWithChildren) => {
 
         editTaskOne: (id: string, taskUpdates: PartialTask, effectDate: DateString, occurrenceDate: DateString): void => {
             try {
-                updateTask(id, taskUpdates, effectDate, occurrenceDate);
+                taskDb.updateTask(id, taskUpdates, effectDate, occurrenceDate);
             } catch (err) {
                 if(err instanceof Error) setError(err.message);
                 else setError(err as string);
@@ -63,7 +60,7 @@ export const ScheduleItemProvider = ({ children }: React.PropsWithChildren) => {
 
         toggleChecked: (id: string, date?: DateString): void => {
             try {
-                toggleCheckedAPI(id, date);
+                taskDb.toggleChecked(id, date);
             } catch (err) {
                 if(err instanceof Error) setError(err.message);
                 else setError(err as string);
@@ -72,22 +69,16 @@ export const ScheduleItemProvider = ({ children }: React.PropsWithChildren) => {
 
         deleteTask: (id: string): void => {
             try {
-                deleteTaskAPI(id);
+                taskDb.deleteTask(id);
             } catch (err) {
                 if(err instanceof Error) setError(err.message);
                 else setError(err as string);
             }
         },
-
-        getTaskById: (id: string) => getTaskByIdAPI(id),
-
-        getTasksByDay: (day: DateString): Promise<Task[]> => getTasksByDayAPI(day),
-
-        getTasksByDateRange: (startDate: DateString, endDate: DateString): Promise<Task[]> => getTasksByDateRangeAPI(startDate, endDate),
     }
 
     return (
-        <TaskContext.Provider value={{error, rootTasks, rootExceptions, ...tasksAPI}}>
+        <TaskContext.Provider value={{error, rootTasks, rootExceptions, ...taskOps}}>
             {children}
         </TaskContext.Provider>
     );
