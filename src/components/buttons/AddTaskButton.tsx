@@ -1,7 +1,7 @@
 import { useBottomSheet } from "@/context/BottomSheetContext";
 import { PartialTask } from "@/types";
 import CreateTaskSheet from "../tasks/CreateTaskSheet";
-import useTaskActions from "@/hooks/useTaskActions";
+import useTaskActions from "@/hooks/tasks/useTaskActions";
 
 const AddTaskButton = () => {
     const { openSheet, closeSheet } = useBottomSheet();

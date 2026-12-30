@@ -7,14 +7,16 @@ import CheckTaskButton from '@/components/buttons/CheckTaskButton';
 import { DateString, DoInfo, PartialTask, RecurrenceRule, Task } from '@/types';
 import { defaultTask } from '@/utils/constants';
 import TaskList from '@/components/tasks/TaskList';
-import useSubtasks from '@/hooks/useSubtasks';
+import useSubtasks from '@/hooks/tasks/subtasks/useSubtasks';
 import { CreateTaskBlock } from '@/components/tasks/CreateTaskBlock';
 import { getBaseDoInfo, isValidDateString, nowISO, taskWillOccurOn } from '@/utils/dateUtils';
 import { mergeTaskWithException } from '@/utils/exceptionUtils';
 import MenuButton from '@/components/buttons/MenuButton';
 import { assert } from '@/utils/program/contracts';
-import useTasks from '@/hooks/useTasks';
-import useTaskActions from '@/hooks/useTaskActions';
+import useTaskActions from '@/hooks/tasks/useTaskActions';
+import useAllExceptions from '@/hooks/exceptions/useAllExceptions';
+import useTaskById from '@/hooks/tasks/useTaskById';
+import useExceptionOccurOn from '@/hooks/exceptions/useExceptionOccurOn';
 
 const TaskView = () => {
     const [modTask, setModTask] = useState<PartialTask>(null!);
@@ -22,29 +24,17 @@ const TaskView = () => {
     const initFor = useRef<string|null>(null);
 
     const params = useParams();
-    const id = params.id;
-    // if single, undefined; else, datestring occurrenceDate
+    const id = params.id ?? null;
     const date = params.date ?? null;
 
-    const { rootTasks, rootExceptions } = useTasks();
+    const rootExceptions = useAllExceptions();
 
     // get base task
-    const baseTask = useMemo(() =>
-        rootTasks.find((task) => task.id === id)
-    , [rootTasks, id]);
-
+    const baseTask = useTaskById(id);
     const isRecurring: boolean = Boolean(baseTask?.doInfo?.recurrence?.rrule);
 
     // get corresponding exception
-    const exception = useMemo(() =>
-        (isRecurring)
-            ? rootExceptions.find((exc) => (
-                (exc.itemId === id) 
-                && (exc.occurrenceDate === date)
-                && (exc.variant === "modified")
-               ))
-            : null
-        , [isRecurring, rootExceptions, id, date]);
+    const exception = useExceptionOccurOn(id, date as DateString);
     
     // get if date moved OR deleted
     const hasEffectChangedDate = useMemo(() => {
@@ -209,6 +199,8 @@ const TaskView = () => {
     }
 
     const handleCreateSubtask = (draftTask: PartialTask) => {
+        if(!id) return;
+
         createTask({...draftTask, parentId: id});
     }
 

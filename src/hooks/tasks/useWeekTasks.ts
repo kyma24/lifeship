@@ -3,7 +3,8 @@ import { getEndOfWeekStr, getFullWeekStrs, getStartOfWeekStr, getTodayString } f
 import { mergeTasksWithExceptions } from "@/utils/exceptionUtils";
 import { sortToDayTaskBuckets } from "@/utils/taskUtils";
 import { useMemo } from "react";
-import useTasks from "./useTasks";
+import useAllTasks from "./useAllTasks";
+import useAllExceptions from "../exceptions/useAllExceptions";
 
 const useWeekTasks = (date: DateString) => {
     const startOfWeek = getStartOfWeekStr(date);
@@ -12,8 +13,9 @@ const useWeekTasks = (date: DateString) => {
     const startDate = (today > startOfWeek) ? today : startOfWeek;
     const endDate = getEndOfWeekStr(date);
 
-    // get all tasks & exceptions from context
-    const { rootTasks, rootExceptions } = useTasks();
+    // get all tasks & exceptions
+    const rootTasks = useAllTasks();
+    const rootExceptions = useAllExceptions();
 
     const displayTasksInRange: Task[] = useMemo(() => 
         mergeTasksWithExceptions(rootTasks, rootExceptions, startDate, endDate, today)

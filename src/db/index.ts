@@ -404,6 +404,18 @@ export const getSubtaskCheckedCount = (parentId: string) => (
     .count()
 );
 
+export const getExceptionOccurOn = async (itemId: string, occDate: DateString) => {
+    try {
+        return await db.exceptions
+            .where("[itemId+occurrenceDate]")
+            .equals([itemId,occDate])
+            .and(exc => exc.variant === "modified")
+            .first();
+    } catch (err) {
+        throw new Error(`Failed to fetch exception: ${err}`);
+    }
+}
+
 // runs on new day
 export const processChecked = async (today: DateString) => {
     const checkedTasks = await db.tasks.filter(task => (task.checked || false)).toArray();

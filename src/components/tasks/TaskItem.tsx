@@ -1,8 +1,8 @@
 import CheckTaskButton from "@/components/buttons/CheckTaskButton";
 import Divider from "@/components/Divider";
 import SubtaskDropdown from "@/components/tasks/SubtaskDropdown";
-import useSubtaskCompletion from "@/hooks/useSubtaskCompletion";
-import useSubtasks from "@/hooks/useSubtasks";
+import useSubtaskCompletion from "@/hooks/tasks/subtasks/useSubtaskCompletion";
+import useSubtasks from "@/hooks/tasks/subtasks/useSubtasks";
 import { Task } from "@/types";
 import { Workflow } from "lucide-react";
 import { useState } from "react";
