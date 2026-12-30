@@ -1,13 +1,16 @@
-import { useTasks } from '@/context/TaskContext';
 import TaskList from '@/components/tasks/TaskList';
 import { useState } from 'react';
 import { PartialTask } from '@/types';
 import { ViewCreateTaskBlock } from '@/components/tasks/CreateTaskBlock';
+import useTasks from '@/hooks/useTasks';
+import useTaskActions from '@/hooks/useTaskActions';
 
 const TodoView = () => {
   const [isCreating, setIsCreating] = useState<boolean>(false);
 
-  const { rootTasks, createTask, toggleChecked } = useTasks();
+  const { rootTasks } = useTasks();
+
+  const { createTask, toggleChecked } = useTaskActions();
 
   const handleCreateTask = (draftTask: PartialTask) => {
     createTask(draftTask);

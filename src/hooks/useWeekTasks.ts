@@ -1,9 +1,9 @@
-import { useTasks } from "@/context/TaskContext";
 import { DateString, DayTaskBuckets, Task } from "@/types";
 import { getEndOfWeekStr, getFullWeekStrs, getStartOfWeekStr, getTodayString } from "@/utils/dateUtils";
 import { mergeTasksWithExceptions } from "@/utils/exceptionUtils";
 import { sortToDayTaskBuckets } from "@/utils/taskUtils";
 import { useMemo } from "react";
+import useTasks from "./useTasks";
 
 const useWeekTasks = (date: DateString) => {
     const startOfWeek = getStartOfWeekStr(date);

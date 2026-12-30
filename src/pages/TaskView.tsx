@@ -1,4 +1,3 @@
-import { useTasks } from '@/context/TaskContext';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom'
 import DatePicker from '@/components/doInfo/DatePicker';
@@ -14,6 +13,8 @@ import { getBaseDoInfo, isValidDateString, nowISO, taskWillOccurOn } from '@/uti
 import { mergeTaskWithException } from '@/utils/exceptionUtils';
 import MenuButton from '@/components/buttons/MenuButton';
 import { assert } from '@/utils/program/contracts';
+import useTasks from '@/hooks/useTasks';
+import useTaskActions from '@/hooks/useTaskActions';
 
 const TaskView = () => {
     const [modTask, setModTask] = useState<PartialTask>(null!);
@@ -71,7 +72,7 @@ const TaskView = () => {
 
     const navigate = useNavigate();
 
-    const { createTask, editTaskAll, editTaskOne, deleteTask, toggleChecked } = useTasks();
+    const { createTask, editTaskAll, editTaskOne, deleteTask, toggleChecked } = useTaskActions();
 
     const { subtasks } = useSubtasks(id!);
 

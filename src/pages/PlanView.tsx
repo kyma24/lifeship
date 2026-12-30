@@ -1,8 +1,8 @@
 import Bucket from "@/components/buckets/Bucket";
 import { ViewCreateTaskBlock } from "@/components/tasks/CreateTaskBlock";
 import TaskList from "@/components/tasks/TaskList";
-import { useTasks } from "@/context/TaskContext";
 import useCurrentDate from "@/hooks/useCurrentDate";
+import useTaskActions from "@/hooks/useTaskActions";
 import useWeekTasks from "@/hooks/useWeekTasks";
 import { DateString, DayTaskBuckets, PartialTask } from "@/types";
 import { defaultDayTaskBuckets, weekdays } from "@/utils/constants";
@@ -94,7 +94,7 @@ const DayView = ({ today, displayDate, fullWeekDates, fullDaySchedule, onChangeD
     const [isAnyTimeCreating, setIsAnyTimeCreating] = useState<boolean>(false);
     const [isScheduledCreating, setIsScheduledCreating] = useState<boolean>(false);
 
-    const { createTask, toggleChecked } = useTasks();
+    const { createTask, toggleChecked } = useTaskActions();
 
     const handleCreateItem = (draftItem: PartialTask) => {
         createTask(draftItem);
