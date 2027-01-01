@@ -1,8 +1,14 @@
 import { signOut } from "@/utils/backend/auth";
+import { toast } from "sonner";
 
 const SignOutButton = () => {
     const handleSignout = async () => {
-        await signOut();
+        try {
+            await signOut();
+        } catch (err) {
+            toast.error(`Signout error: ${err}`);
+            console.log(err);
+        }
     }
 
     return (

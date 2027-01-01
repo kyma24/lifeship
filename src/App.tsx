@@ -11,6 +11,7 @@ import RequireAuth from './components/wrappers/RequireAuth'
 import RedirectOnAuth from './components/wrappers/RedirectOnAuth'
 import Providers from './context/Providers'
 import useCurrentDate from './hooks/useCurrentDate'
+import { Toaster } from 'sonner'
 
 function App() {
 
@@ -46,6 +47,11 @@ function App() {
             </Route>
           </Route>
         </Routes>
+        <Toaster 
+          expand={false}
+          visibleToasts={1}
+          closeButton
+        />
       </BrowserRouter>
     </Providers>
   )

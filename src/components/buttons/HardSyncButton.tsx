@@ -1,8 +1,15 @@
 import { hardPull } from "@/db";
+import { toast } from "sonner";
 
 const HardSyncButton = () => {
     const handleSync = async () => {
-        await hardPull();
+        try {
+            await hardPull();
+            toast.success("Pulled");
+        } catch (err) {
+            toast.error(`Pull error: ${err}`);
+            console.log(err);
+        }
     }
 
     return (
